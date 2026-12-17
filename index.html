@@ -178,16 +178,19 @@ header{flex:0 0 62px;min-height:62px}
       <div class="idle" id="idle">
         <h3>Nobody is sharing yet</h3>
         <p>Pick a tab, window or your whole screen to start.</p>
+        <p style="font-size:13px;opacity:.85">For mobile networks, choose Data Saver or Mobile quality.</p>
         <button class="btn gold" id="shareBig">Share screen</button>
       </div>
       <video id="vid" class="hide" autoplay playsinline controls></video>
     </div>
     <div class="glass bar">
       <div class="title"><b id="rTitle"></b><small id="rSub"></small></div>
-      <select id="qual" title="Quality">
-        <option value="1920x1080x30">1080p · 30 fps</option>
-        <option value="1920x1080x60">1080p · 60 fps</option>
-        <option value="1280x720x30">720p · 30 fps</option>
+      <select id="qual" title="Streaming quality">
+        <option value="640x360x15" data-bitrate="550000" selected>Data Saver · 360p</option>
+        <option value="854x480x24" data-bitrate="1100000">Mobile · 480p</option>
+        <option value="1280x720x24" data-bitrate="2200000">HD · 720p</option>
+        <option value="1920x1080x30" data-bitrate="3800000">Full HD · 1080p</option>
+        <option value="1920x1080x60" data-bitrate="5000000">Full HD · 60 fps</option>
       </select>
       <button class="btn gold" id="shareBtn">Share screen</button>
       <button class="btn" id="invite">Copy invite link</button>
@@ -339,19 +342,32 @@ function stopShare(silent){
   if(!silent){R.sendShare(false);showVideo(null)}
   $('#shareBtn').textContent='Share screen'; $('#shareBig').classList.remove('hide'); $('#vid').muted=false;
 }
-// raise the sender bitrate so 1080p stays sharp
+// Cap outgoing video bitrate per viewer connection. In peer-to-peer rooms,
+ // the host's total upload can grow with the number of viewers.
 function tune(R){
   try{
     const bps=R.room.getPeers?.()||{};
     Object.values(bps).forEach(pc=>pc.getSenders?.().forEach(s=>{
       if(s.track?.kind!=='video') return;
       const p=s.getParameters(); p.encodings=p.encodings?.length?p.encodings:[{}];
-      p.encodings[0].maxBitrate=($('#qual').value.endsWith('x60')?8:5)*1e6;
-      p.degradationPreference='maintain-resolution';
+      const selected=$('#qual').selectedOptions[0];
+      const targetBitrate=Number(selected?.dataset.bitrate)||1100000;
+      p.encodings[0].maxBitrate=targetBitrate;
+      p.degradationPreference='maintain-framerate';
       s.setParameters(p).catch(()=>{});
     }));
   }catch{}
 }
+$('#qual').onchange=()=>{
+  const R=current;
+  if(!R?.stream) return;
+  const [w,h,f]=$('#qual').value.split('x').map(Number);
+  const track=R.stream.getVideoTracks()[0];
+  if(track?.applyConstraints){
+    track.applyConstraints({width:{ideal:w},height:{ideal:h},frameRate:{ideal:f,max:f}}).catch(()=>{});
+  }
+  tune(R);
+};
 $('#shareBtn').onclick=startShare; $('#shareBig').onclick=startShare;
 
 /* ---------- router ---------- */
