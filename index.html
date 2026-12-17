@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cinehall</title>
+<style>
+:root{--ink:#f6efe6;--mute:#c9b8d6;--glass:rgba(255,255,255,.09);--edge:rgba(255,255,255,.22);--gold:#ffc857;--rose:#ff5d8f}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);background:#150a2b;overflow:hidden}
+body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(90px);z-index:-1}
+body::before{width:55vmax;height:55vmax;left:-15vmax;top:-20vmax;background:#6a2cff}
+body::after{width:50vmax;height:50vmax;right:-15vmax;bottom:-22vmax;background:#ff3d7a;opacity:.7}
+h1,h2,h3{font-family:Georgia,"Palatino Linotype",serif;margin:0;font-weight:700}
+.glass{background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.25)}
+button,input,select{font:inherit;color:inherit}
+input,select{background:rgba(0,0,0,.25);border:1px solid var(--edge);border-radius:12px;padding:11px 14px;width:100%;outline:none}
+select option{color:#222}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn{border:0;border-radius:12px;padding:11px 18px;font-weight:700;cursor:pointer;background:var(--glass);border:1px solid var(--edge)}
+.btn.gold{background:var(--gold);color:#2a1740;border-color:transparent}
+.btn.red{background:var(--rose);border-color:transparent}
+.btn:hover{filter:brightness(1.12)}
+.hide{display:none!important}
+/* top bar */
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 22px}
+.logo{font-family:Georgia,serif;font-size:26px;font-weight:700;letter-spacing:.5px;color:var(--gold);cursor:pointer}
+.me{display:flex;align-items:center;gap:10px;cursor:pointer}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#1a0d2e;flex:none}
+/* home */
+#home{height:calc(100% - 66px);overflow:auto;padding:10px 22px 40px}
+.wrap{max-width:1020px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.panel{padding:26px}
+.panel h2{font-size:28px;margin-bottom:6px}
+.panel p{color:var(--mute);margin:0 0 18px}
+.stack{display:grid;gap:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg label{display:block;text-align:center;padding:10px;border-radius:12px;border:1px solid var(--edge);cursor:pointer}
+.seg input{display:none}
+.seg input:checked+span{color:var(--gold)}
+.seg label:has(input:checked){background:rgba(255,200,87,.16);border-color:var(--gold)}
+.join{display:flex;gap:8px}
+.rooms{display:grid;gap:10px;margin-top:6px}
+.room{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid var(--edge);cursor:pointer}
+.room:hover{border-color:var(--gold)}
+.room small{color:var(--mute)}
+.empty{color:var(--mute);padding:12px 0}
+.wide{grid-column:1/-1}
+/* room */
+#room{height:calc(100% - 66px);display:grid;grid-template-columns:1fr 340px;gap:16px;padding:0 16px 16px}
+.stage{display:flex;flex-direction:column;min-height:0}
+.screen{flex:1;min-height:0;position:relative;display:grid;place-items:center;overflow:hidden;background:rgba(0,0,0,.45)}
+.screen video{width:100%;height:100%;object-fit:contain;background:#000}
+.idle{text-align:center;padding:20px}
+.idle h3{font-size:26px;margin-bottom:8px}
+.idle p{color:var(--mute);margin:0 0 16px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;margin-top:12px}
+.bar .title{margin-right:auto;min-width:0}
+.bar .title b{display:block;font-family:Georgia,serif;font-size:18px}
+.bar .title small{color:var(--mute)}
+.bar select{width:auto;padding:9px 12px}
+.side{display:flex;flex-direction:column;min-height:0;padding:14px}
+.side h3{font-size:18px;margin-bottom:10px;display:flex;justify-content:space-between}
+.side h3 small{font-family:inherit;font-weight:400;color:var(--mute)}
+#msgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
+.m{max-width:88%;padding:8px 12px;border-radius:16px;background:rgba(255,255,255,.12);word-wrap:break-word;overflow-wrap:anywhere}
+.m b{display:block;font-size:12px;margin-bottom:2px}
+.m.mine{align-self:flex-end;background:rgba(255,200,87,.25)}
+.m.sys{align-self:center;background:none;color:var(--mute);font-size:13px}
+.send{display:flex;gap:8px;margin-top:10px}
+/* modal */
+.modal{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,4,24,.55);z-index:9;padding:16px}
+.modal .glass{padding:28px;width:min(400px,100%)}
+.modal h2{margin-bottom:6px}.modal p{color:var(--mute);margin:0 0 16px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 18px;z-index:10}
+/* Responsive layout: keep the app viewport fixed; scroll only the content areas. */
+html,body{min-height:0}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column}
+header{flex:0 0 62px;min-height:62px}
+#home,#room{height:auto;flex:1 1 auto;min-height:0}
+#home{overflow-y:auto;overscroll-behavior:contain}
+#room{overflow:hidden}
+.stage,.side{min-width:0;min-height:0}
+#msgs{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.send{flex:none}
+@media(max-width:860px){
+ .wrap{grid-template-columns:1fr;gap:14px}
+ #home{padding:8px 12px calc(24px + env(safe-area-inset-bottom))}
+ .panel{padding:20px}
+ .panel h2{font-size:25px}
+ #room{
+   grid-template-columns:minmax(0,1fr);
+   grid-template-rows:auto minmax(0,1fr);
+   gap:10px;
+   padding:0 10px calc(10px + env(safe-area-inset-bottom));
+   overflow:hidden;
+ }
+ .stage{overflow:visible;min-height:0}
+ .screen{
+   flex:0 0 auto;
+   width:100%;
+   height:auto;
+   aspect-ratio:16 / 9;
+   min-height:0;
+   border-radius:18px;
+ }
+ .bar{gap:7px;padding:9px;margin-top:8px;border-radius:16px}
+ .bar .title{flex:1 1 52%;margin:0;min-width:0}
+ .bar .title b{font-size:16px}
+ .bar .title small{font-size:11px}
+ .bar select{flex:1 1 35%;width:35%;min-width:0;padding:9px 7px;font-size:12px}
+ .bar .btn{flex:1 1 0;min-width:0;padding:10px 7px;font-size:12px;white-space:nowrap}
+ .side{padding:12px;border-radius:18px}
+ .side h3{margin-bottom:8px}
+ #msgs{padding:0 2px 4px}
+ .send{padding-bottom:2px}
+ .send .btn{flex:none;padding:10px 13px}
+ .idle h3{font-size:22px}
+}
+@media(max-width:420px){
+ header{padding:10px 14px}
+ .logo{font-size:23px}
+ .me{gap:7px;font-size:13px}
+ .av{width:30px;height:30px}
+ #room{grid-template-rows:auto minmax(0,1fr);padding-left:8px;padding-right:8px}
+ .bar .title{flex-basis:50%}
+ .bar select{flex-basis:38%;width:38%}
+ .bar .btn{font-size:11px;padding:9px 5px}
+ .m{max-width:94%}
+ .join{gap:6px}
+ .join .btn{padding-left:12px;padding-right:12px}
+}
+@media(max-height:620px) and (max-width:860px){
+ #room{grid-template-rows:auto minmax(0,1fr)}
+ .screen{aspect-ratio:16 / 9}
+ .bar{gap:5px;padding:7px;margin-top:6px}
+ .bar .title b{font-size:14px}
+ .bar .title small{font-size:11px}
+ .bar .btn{padding:7px 5px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#150a2b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cinehall">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+
+</head>
+<body>
+
+<header>
+  <div class="logo" id="logo">Cinehall</div>
+  <div class="me" id="meBtn" title="Edit profile"><span id="meName"></span><div class="av" id="meAv"></div></div>
+</header>
+
+<!-- HOME -->
+<main id="home" class="hide">
+  <div class="wrap">
+    <section class="glass panel">
+      <h2>Create a room</h2>
+      <p>Share your screen with friends. Everyone chats in the sidebar.</p>
+      <div class="stack">
+        <input id="rName" placeholder="Room name" maxlength="30">
+        <div class="seg">
+          <label><input type="radio" name="vis" value="private" checked><span>Private</span></label>
+          <label><input type="radio" name="vis" value="public"><span>Public</span></label>
+        </div>
+        <button class="btn gold" id="launch">Launch room</button>
+      </div>
+    </section>
+    <section class="glass panel">
+      <h2>Join with a code</h2>
+      <p>Got a code from a friend? Enter it here.</p>
+      <div class="join">
+        <input id="code" placeholder="Room code" maxlength="12" autocapitalize="characters">
+        <button class="btn gold" id="joinBtn">Join</button>
+      </div>
+    </section>
+    <section class="glass panel wide">
+      <h2>Public rooms</h2>
+      <div class="rooms" id="pubList"><div class="empty">Looking for open rooms…</div></div>
+    </section>
+  </div>
+</main>
+
+<!-- ROOM -->
+<main id="room" class="hide">
+  <div class="stage">
+    <div class="glass screen" id="screen">
+      <div class="idle" id="idle">
+        <h3>Nobody is sharing yet</h3>
+        <p>Pick a tab, window or your whole screen to start.</p>
+        <button class="btn gold" id="shareBig">Share screen</button>
+      </div>
+      <video id="vid" class="hide" autoplay playsinline controls></video>
+    </div>
+    <div class="glass bar">
+      <div class="title"><b id="rTitle"></b><small id="rSub"></small></div>
+      <select id="qual" title="Quality">
+        <option value="1920x1080x30">1080p · 30 fps</option>
+        <option value="1920x1080x60">1080p · 60 fps</option>
+        <option value="1280x720x30">720p · 30 fps</option>
+      </select>
+      <button class="btn gold" id="shareBtn">Share screen</button>
+      <button class="btn" id="invite">Copy invite link</button>
+      <button class="btn red" id="leave">Leave</button>
+    </div>
+  </div>
+  <aside class="glass side">
+    <h3>Chat <small id="count"></small></h3>
+    <div id="msgs"></div>
+    <div class="send">
+      <input id="msgIn" placeholder="Say something…" maxlength="400" autocomplete="off">
+      <button class="btn gold" id="sendBtn">Send</button>
+    </div>
+  </aside>
+</main>
+
+<!-- LOGIN -->
+<div class="modal" id="login">
+  <div class="glass">
+    <h2>Welcome to Cinehall</h2>
+    <p>Pick a name. It is saved in this browser only.</p>
+    <div class="stack">
+      <input id="nameIn" placeholder="Display name" maxlength="20">
+      <button class="btn gold" id="saveName">Continue</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+const APP='cinehall-3f9a1c', $=s=>document.querySelector(s);
+const cfg={appId:APP,relayUrls:['wss://relay.damus.io','wss://nos.lol','wss://relay.primal.net','wss://offchain.pub','wss://relay.snort.social'],relayRedundancy:4};
+const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let me=store.get('ch_me');
+const hue=n=>[...n].reduce((a,c)=>a+c.charCodeAt(0),0)*47%360;
+const color=n=>`hsl(${hue(n)} 85% 72%)`;
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t){const d=document.createElement('div');d.className='glass toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2400)}
+
+/* ---------- login ---------- */
+function paintMe(){ $('#meName').textContent=me.name; const a=$('#meAv'); a.textContent=me.name[0].toUpperCase(); a.style.background=color(me.name) }
+$('#saveName').onclick=()=>{const n=$('#nameIn').value.trim(); if(!n) return $('#nameIn').focus(); me={name:n,id:me?.id||crypto.randomUUID()}; store.set('ch_me',me); $('#login').classList.add('hide'); paintMe(); route()};
+$('#nameIn').onkeydown=e=>{if(e.key==='Enter')$('#saveName').click()};
+$('#meBtn').onclick=()=>{$('#nameIn').value=me?.name||''; $('#login').classList.remove('hide')};
+if(me){paintMe();$('#login').classList.add('hide')} else setTimeout(()=>$('#nameIn').focus(),50);
+
+let joinRoom;
+try{({joinRoom}=await import('https://esm.sh/trystero@0.21.5/nostr'))}catch(e){console.error(e)}
+if(!joinRoom) toast('Could not load the connection library. Check your internet or ad blocker.');
+
+/* ---------- lobby: serverless public room directory ---------- */
+let lobby, sendRooms, pub=new Map(), current=null;
+function startLobby(){
+  lobby=joinRoom(cfg,'lobby');
+  const [s,g]=lobby.makeAction('rooms'); sendRooms=s;
+  g((list,id)=>{pub.set(id,list);renderPub()});
+  lobby.onPeerJoin(id=>sendRooms(mine(),id));
+  lobby.onPeerLeave(id=>{pub.delete(id);renderPub()});
+  setInterval(()=>sendRooms(mine()),8000);
+}
+const mine=()=>current&&current.pub?[{code:current.code,name:current.name,n:current.peers.size+1}]:[];
+function renderPub(){
+  const all=[...pub.values()].flat(); const seen=new Set(), rows=[];
+  for(const r of all){ if(!seen.has(r.code)){seen.add(r.code);rows.push(r)} }
+  $('#pubList').innerHTML=rows.length?rows.map(r=>`<div class="room" data-c="${esc(r.code)}"><div><b>${esc(r.name)}</b><br><small>Code ${esc(r.code)}</small></div><small>${r.n} here</small></div>`).join(''):'<div class="empty">No public rooms right now. Create one!</div>';
+  document.querySelectorAll('.room').forEach(el=>el.onclick=()=>location.hash='#/r/'+el.dataset.c);
+}
+
+/* ---------- home actions ---------- */
+const newCode=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(b=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b%31]).join('');
+$('#launch').onclick=()=>{
+  const code=newCode(), name=$('#rName').value.trim()||`${me.name}'s room`, pubRoom=document.querySelector('[name=vis]:checked').value==='public';
+  sessionStorage.setItem('meta-'+code,JSON.stringify({name,pub:pubRoom}));
+  location.hash='#/r/'+code;
+};
+$('#joinBtn').onclick=()=>{const c=$('#code').value.trim().toUpperCase(); if(c) location.hash='#/r/'+c};
+$('#code').onkeydown=e=>{if(e.key==='Enter')$('#joinBtn').click()};
+$('#logo').onclick=()=>location.hash='#/';
+
+/* ---------- room ---------- */
+function enter(code){
+  const own=JSON.parse(sessionStorage.getItem('meta-'+code)||'null');
+  const R=current={code,name:own?.name||'Room '+code,pub:!!own?.pub,own:!!own,peers:new Map(),stream:null,room:joinRoom(cfg,'r-'+code)};
+  const room=R.room;
+  const [sendHello,getHello]=room.makeAction('hello');
+  const [sendChat,getChat]=room.makeAction('chat');
+  const [sendMeta,getMeta]=room.makeAction('meta');
+  const [sendShare,getShare]=room.makeAction('share');
+  R.sendChat=sendChat; R.sendShare=sendShare;
+  $('#msgs').innerHTML=''; updateRoomUI(); sys('You joined the room.');
+  const nm=id=>R.peers.get(id)?.name||'Guest';
+
+  room.onPeerJoin(id=>{
+    R.peers.set(id,{name:'Guest'}); sendHello({name:me.name},id);
+    if(R.own) sendMeta({name:R.name,pub:R.pub},id);
+    if(R.stream){room.addStream(R.stream,id);sendShare(true,id);setTimeout(()=>tune(R),1200)}
+    updateRoomUI();
+  });
+  room.onPeerLeave(id=>{sys(nm(id)+' left.');R.peers.delete(id);updateRoomUI()});
+  getHello((d,id)=>{const had=R.peers.get(id)?.name!=='Guest'&&R.peers.get(id); R.peers.set(id,{name:String(d.name).slice(0,20)}); if(!had) sys(d.name+' joined.'); updateRoomUI()});
+  getMeta(d=>{if(!R.own){R.name=String(d.name).slice(0,30);R.pub=!!d.pub;updateRoomUI()}});
+  getChat((d,id)=>addMsg(nm(id),String(d.t).slice(0,400),false));
+  getShare((on,id)=>{ if(!on&&!R.stream) showVideo(null,nm(id)+' stopped sharing.') });
+  room.onPeerStream((s,id)=>{showVideo(s,nm(id)+' is sharing');toast(nm(id)+' started sharing')});
+  setTimeout(()=>sendRooms&&sendRooms(mine()),500);
+}
+function leaveRoom(){
+  if(!current) return;
+  stopShare(true); current.room.leave(); current=null; sendRooms&&sendRooms([]);
+  showVideo(null);
+}
+function updateRoomUI(){
+  const R=current; if(!R) return;
+  $('#rTitle').textContent=R.name;
+  $('#rSub').textContent=`Code ${R.code} · ${R.pub?'Public':'Private'}`;
+  $('#count').textContent=(R.peers.size+1)+' here';
+}
+function sys(t){const d=document.createElement('div');d.className='m sys';d.textContent=t;$('#msgs').append(d);scroll()}
+function addMsg(name,text,mineMsg){
+  const d=document.createElement('div');d.className='m'+(mineMsg?' mine':'');
+  d.innerHTML=`<b style="color:${color(name)}">${esc(name)}</b>${esc(text)}`;$('#msgs').append(d);scroll()
+}
+const scroll=()=>{const m=$('#msgs');m.scrollTop=m.scrollHeight};
+function sendMsg(){const i=$('#msgIn'),t=i.value.trim(); if(!t||!current) return; current.sendChat({t}); addMsg(me.name,t,true); i.value=''}
+$('#sendBtn').onclick=sendMsg; $('#msgIn').onkeydown=e=>{if(e.key==='Enter')sendMsg()};
+$('#invite').onclick=async()=>{const u=location.origin+location.pathname+'#/r/'+current.code; try{await navigator.clipboard.writeText(u);toast('Invite link copied')}catch{prompt('Copy this link',u)}};
+$('#leave').onclick=()=>location.hash='#/';
+
+/* ---------- screen share ---------- */
+function showVideo(stream,label){
+  const v=$('#vid'); v.srcObject=stream||null;
+  v.classList.toggle('hide',!stream); $('#idle').classList.toggle('hide',!!stream);
+  const frame=$('#screen');
+  // On phones, size the video frame to the shared media's real aspect ratio.
+  // The idle placeholder defaults to 16:9 until a stream is received.
+  if(!stream) frame.style.aspectRatio='16 / 9';
+  else {
+    const setRatio=()=>{
+      if(v.videoWidth && v.videoHeight) {
+        frame.style.aspectRatio=`${v.videoWidth} / ${v.videoHeight}`;
+      }
+    };
+    v.addEventListener('loadedmetadata',setRatio,{once:true});
+    if(v.videoWidth && v.videoHeight) setRatio();
+  }
+  if(!stream&&label) toast(label);
+}
+async function startShare(){
+  const R=current; if(R.stream) return stopShare();
+  const [w,h,f]=$('#qual').value.split('x').map(Number);
+  try{
+    const s=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:w},height:{ideal:h},frameRate:{ideal:f}},audio:true});
+    R.stream=s; const vt=s.getVideoTracks()[0]; try{vt.contentHint='motion'}catch{}
+    R.room.addStream(s); R.sendShare(true);
+    showVideo(s); $('#vid').muted=true; $('#shareBtn').textContent='Stop sharing'; $('#shareBig').classList.add('hide');
+    vt.onended=()=>stopShare(); setTimeout(()=>tune(R),1200);
+  }catch(e){ if(e.name!=='NotAllowedError') toast('Could not start sharing') }
+}
+function stopShare(silent){
+  const R=current; if(!R||!R.stream) return;
+  try{R.room.removeStream(R.stream)}catch{}
+  R.stream.getTracks().forEach(t=>t.stop()); R.stream=null;
+  if(!silent){R.sendShare(false);showVideo(null)}
+  $('#shareBtn').textContent='Share screen'; $('#shareBig').classList.remove('hide'); $('#vid').muted=false;
+}
+// raise the sender bitrate so 1080p stays sharp
+function tune(R){
+  try{
+    const bps=R.room.getPeers?.()||{};
+    Object.values(bps).forEach(pc=>pc.getSenders?.().forEach(s=>{
+      if(s.track?.kind!=='video') return;
+      const p=s.getParameters(); p.encodings=p.encodings?.length?p.encodings:[{}];
+      p.encodings[0].maxBitrate=($('#qual').value.endsWith('x60')?8:5)*1e6;
+      p.degradationPreference='maintain-resolution';
+      s.setParameters(p).catch(()=>{});
+    }));
+  }catch{}
+}
+$('#shareBtn').onclick=startShare; $('#shareBig').onclick=startShare;
+
+/* ---------- router ---------- */
+function route(){
+  if(!me){$('#login').classList.remove('hide');return}
+  if(!joinRoom){$('#home').classList.remove('hide');return}
+  const m=location.hash.match(/^#\/r\/([A-Za-z0-9]{3,12})$/);
+  leaveRoom();
+  if(m){ $('#home').classList.add('hide'); $('#room').classList.remove('hide'); enter(m[1].toUpperCase()) }
+  else{ $('#room').classList.add('hide'); $('#home').classList.remove('hide'); renderPub() }
+}
+addEventListener('hashchange',route);
+addEventListener('beforeunload',()=>current&&current.room.leave());
+if(joinRoom) startLobby();
+route();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(err => {
+      console.error("Cinehall service worker registration failed:", err);
+    });
+  });
+}
+</script>
+
+</body>
+</html>
