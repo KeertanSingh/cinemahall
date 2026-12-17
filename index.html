@@ -122,57 +122,69 @@ header{flex:0 0 62px;min-height:62px}
  .send .btn{flex:none;padding:10px 13px}
  .idle h3{font-size:22px}
 }
-/* When the Android keyboard opens, keep the video docked at the top
-   and let the chat area use the reduced visible viewport. */
+/* Keyboard mode: dock video to the visible viewport and pin chat
+   between the video and the top edge of the on-screen keyboard. */
 @media(max-width:860px){
  body.keyboard-open{
    overflow:hidden;
    overscroll-behavior:none;
  }
+ body.keyboard-open header{display:none}
  body.keyboard-open #room{
-   grid-template-rows:0 minmax(0,1fr);
-   overflow:hidden;
-   padding-top:0;
-   gap:0;
+   position:static;
+   display:block;
+   height:100%;
+   min-height:0;
+   padding:0;
+   overflow:visible;
  }
- /* Remove the stage from normal flow while typing. The video is pinned
-    to the visible viewport, rather than scrolling away with the page. */
  body.keyboard-open .stage{
    height:0;
    min-height:0;
    overflow:visible;
-   padding:0;
  }
  body.keyboard-open .screen{
    position:fixed;
-   top:6px;
+   top:calc(var(--vv-top, 0px) + 6px);
    left:8px;
    right:8px;
-   z-index:30;
+   z-index:50;
    width:auto;
-   height:auto;
-   max-height:none;
-   aspect-ratio:16 / 9;
+   height:var(--dock-height, 42vw);
+   min-height:0;
+   aspect-ratio:auto;
    margin:0;
    box-shadow:0 8px 28px rgba(0,0,0,.55);
  }
  body.keyboard-open .screen video{
+   display:block;
    width:100%;
    height:100%;
-   max-height:none;
    object-fit:contain;
  }
- body.keyboard-open .idle{padding:8px}
- body.keyboard-open .idle h3{font-size:16px}
- body.keyboard-open .idle p{font-size:12px;margin-bottom:8px}
- body.keyboard-open .idle .btn{padding:7px 10px;font-size:12px}
+ body.keyboard-open .idle{padding:6px}
+ body.keyboard-open .idle h3{font-size:15px}
+ body.keyboard-open .idle p{font-size:11px;margin-bottom:6px}
+ body.keyboard-open .idle .btn{padding:6px 9px;font-size:11px}
  body.keyboard-open .bar{display:none}
  body.keyboard-open .side{
+   position:fixed;
+   z-index:40;
+   left:8px;
+   right:8px;
+   top:calc(var(--vv-top, 0px) + var(--dock-height, 42vw) + 16px);
+   bottom:calc(100dvh - var(--vv-top, 0px) - var(--vv-height, 50dvh));
    min-height:0;
-   padding-top:calc(56.25vw + 24px);
+   height:auto;
+   padding:12px;
    overflow:hidden;
+   display:flex;
+   flex-direction:column;
+   background:rgba(55,28,86,.94);
+   backdrop-filter:blur(18px);
+   -webkit-backdrop-filter:blur(18px);
  }
- body.keyboard-open .side h3{flex:none}
+ body.keyboard-open .side h3{flex:none;margin-bottom:8px}
  body.keyboard-open #msgs{
    min-height:0;
    flex:1 1 auto;
@@ -182,8 +194,9 @@ header{flex:0 0 62px;min-height:62px}
  }
  body.keyboard-open .send{
    flex:none;
+   margin-top:8px;
    padding-bottom:env(safe-area-inset-bottom);
-   background:rgba(21,10,43,.18);
+   background:transparent;
  }
 }
 @media(max-width:420px){
@@ -481,10 +494,13 @@ if ("serviceWorker" in navigator) {
   const updateAppViewport = () => {
     const vv = window.visualViewport;
     const visibleHeight = vv ? vv.height : window.innerHeight;
+    const visualTop = vv ? vv.offsetTop : 0;
     document.documentElement.style.setProperty("--app-height", `${visibleHeight}px`);
+    document.documentElement.style.setProperty("--vv-height", `${visibleHeight}px`);
+    document.documentElement.style.setProperty("--vv-top", `${visualTop}px`);
+    document.documentElement.style.setProperty("--dock-height", `calc((100vw - 16px) * 9 / 16)`);
 
-    // On mobile browsers, a reduced visual viewport usually means the
-    // on-screen keyboard is open. Keep the video docked while chat resizes.
+    // Detect the Android keyboard from the reduced visual viewport.
     const keyboardOpen = !!vv && (window.innerHeight - vv.height) > 140;
     document.body.classList.toggle("keyboard-open", keyboardOpen);
     if (keyboardOpen) {
