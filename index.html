@@ -125,16 +125,66 @@ header{flex:0 0 62px;min-height:62px}
 /* When the Android keyboard opens, keep the video docked at the top
    and let the chat area use the reduced visible viewport. */
 @media(max-width:860px){
- body.keyboard-open #room{grid-template-rows:auto minmax(0,1fr)}
- body.keyboard-open .screen{
-   position:sticky;
-   top:0;
-   max-height:26dvh;
-   aspect-ratio:16 / 9;
+ body.keyboard-open{
+   overflow:hidden;
+   overscroll-behavior:none;
  }
- body.keyboard-open .screen video{max-height:26dvh}
- body.keyboard-open .side{min-height:0}
- body.keyboard-open .send{padding-bottom:env(safe-area-inset-bottom)}
+ body.keyboard-open #room{
+   grid-template-rows:0 minmax(0,1fr);
+   overflow:hidden;
+   padding-top:0;
+   gap:0;
+ }
+ /* Remove the stage from normal flow while typing. The video is pinned
+    to the visible viewport, rather than scrolling away with the page. */
+ body.keyboard-open .stage{
+   height:0;
+   min-height:0;
+   overflow:visible;
+   padding:0;
+ }
+ body.keyboard-open .screen{
+   position:fixed;
+   top:6px;
+   left:8px;
+   right:8px;
+   z-index:30;
+   width:auto;
+   height:auto;
+   max-height:none;
+   aspect-ratio:16 / 9;
+   margin:0;
+   box-shadow:0 8px 28px rgba(0,0,0,.55);
+ }
+ body.keyboard-open .screen video{
+   width:100%;
+   height:100%;
+   max-height:none;
+   object-fit:contain;
+ }
+ body.keyboard-open .idle{padding:8px}
+ body.keyboard-open .idle h3{font-size:16px}
+ body.keyboard-open .idle p{font-size:12px;margin-bottom:8px}
+ body.keyboard-open .idle .btn{padding:7px 10px;font-size:12px}
+ body.keyboard-open .bar{display:none}
+ body.keyboard-open .side{
+   min-height:0;
+   padding-top:calc(56.25vw + 24px);
+   overflow:hidden;
+ }
+ body.keyboard-open .side h3{flex:none}
+ body.keyboard-open #msgs{
+   min-height:0;
+   flex:1 1 auto;
+   overflow-y:auto;
+   overscroll-behavior:contain;
+   -webkit-overflow-scrolling:touch;
+ }
+ body.keyboard-open .send{
+   flex:none;
+   padding-bottom:env(safe-area-inset-bottom);
+   background:rgba(21,10,43,.18);
+ }
 }
 @media(max-width:420px){
  header{padding:10px 14px}
@@ -437,10 +487,20 @@ if ("serviceWorker" in navigator) {
     // on-screen keyboard is open. Keep the video docked while chat resizes.
     const keyboardOpen = !!vv && (window.innerHeight - vv.height) > 140;
     document.body.classList.toggle("keyboard-open", keyboardOpen);
+    if (keyboardOpen) {
+      // Keep the document origin stable; only the chat message list should scroll.
+      requestAnimationFrame(() => window.scrollTo(0, 0));
+    }
   };
 
   updateAppViewport();
   window.addEventListener("resize", updateAppViewport);
+  window.addEventListener("focusin", event => {
+    if (event.target && (event.target.id === "msgIn")) {
+      setTimeout(updateAppViewport, 80);
+    }
+  });
+  window.addEventListener("focusout", () => setTimeout(updateAppViewport, 180));
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", updateAppViewport);
     window.visualViewport.addEventListener("scroll", updateAppViewport);
