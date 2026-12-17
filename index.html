@@ -76,7 +76,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:14p
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 18px;z-index:10}
 /* Responsive layout: keep the app viewport fixed; scroll only the content areas. */
 html,body{min-height:0}
-body{display:flex;flex-direction:column}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column}
 header{flex:0 0 62px;min-height:62px}
 #home,#room{height:auto;flex:1 1 auto;min-height:0}
 #home{overflow-y:auto;overscroll-behavior:contain}
@@ -91,7 +91,7 @@ header{flex:0 0 62px;min-height:62px}
  .panel h2{font-size:25px}
  #room{
    grid-template-columns:minmax(0,1fr);
-   grid-template-rows:minmax(180px,44%) minmax(0,1fr);
+   grid-template-rows:minmax(0,60%) minmax(0,40%);
    gap:10px;
    padding:0 10px calc(10px + env(safe-area-inset-bottom));
    overflow:hidden;
@@ -99,10 +99,11 @@ header{flex:0 0 62px;min-height:62px}
  .stage{overflow:hidden}
  .screen{min-height:0;border-radius:18px}
  .bar{gap:7px;padding:9px;margin-top:8px;border-radius:16px}
- .bar .title{flex:1 1 100%;margin:0}
+ .bar .title{flex:1 1 52%;margin:0;min-width:0}
  .bar .title b{font-size:16px}
- .bar select{flex:1 1 100%;width:100%;min-width:0}
- .bar .btn{flex:1 1 auto;padding:10px 9px;font-size:13px;white-space:nowrap}
+ .bar .title small{font-size:11px}
+ .bar select{flex:1 1 35%;width:35%;min-width:0;padding:9px 7px;font-size:12px}
+ .bar .btn{flex:1 1 0;min-width:0;padding:10px 7px;font-size:12px;white-space:nowrap}
  .side{padding:12px;border-radius:18px}
  .side h3{margin-bottom:8px}
  #msgs{padding:0 2px 4px}
@@ -115,18 +116,20 @@ header{flex:0 0 62px;min-height:62px}
  .logo{font-size:23px}
  .me{gap:7px;font-size:13px}
  .av{width:30px;height:30px}
- #room{grid-template-rows:minmax(160px,42%) minmax(0,1fr);padding-left:8px;padding-right:8px}
- .bar .btn{font-size:12px;padding:9px 7px}
+ #room{grid-template-rows:minmax(0,60%) minmax(0,40%);padding-left:8px;padding-right:8px}
+ .bar .title{flex-basis:50%}
+ .bar select{flex-basis:38%;width:38%}
+ .bar .btn{font-size:11px;padding:9px 5px}
  .m{max-width:94%}
  .join{gap:6px}
  .join .btn{padding-left:12px;padding-right:12px}
 }
 @media(max-height:620px) and (max-width:860px){
- #room{grid-template-rows:minmax(130px,38%) minmax(0,1fr)}
+ #room{grid-template-rows:minmax(0,54%) minmax(0,46%)}
  .bar{gap:5px;padding:7px;margin-top:6px}
  .bar .title b{font-size:14px}
  .bar .title small{font-size:11px}
- .bar .btn{padding:7px 6px}
+ .bar .btn{padding:7px 5px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
