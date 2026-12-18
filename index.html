@@ -106,18 +106,14 @@ body.inroom header{display:none}
 @media (prefers-reduced-motion:reduce){body::before,body::after{animation:none}*{transition:none!important}}
 </style>
 
-
 <meta name="application-name" content="Kotan">
 <meta name="theme-color" content="#0b0b0c">
-
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" type="image/png" href="./icons/icon-192.png">
-<link rel="apple-touch-icon" href="./icons/icon-192.png">
-
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Kotan">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-
+<meta name="apple-mobile-web-app-title" content="Kotan">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
 
 </head>
 <body>
@@ -401,16 +397,16 @@ if(joinRoom) startLobby();
 route();
 </script>
 
-
 <script>
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js")
-      .catch(error => console.error("Service Worker registration failed:", error));
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
+      .catch(function (error) {
+        console.error("Kotan service worker registration failed:", error);
+      });
   });
 }
 </script>
-
 
 </body>
 </html>
