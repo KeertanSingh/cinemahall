@@ -232,7 +232,14 @@ body.kb .members,body.kb #tray{display:none!important}
 
 <script type="module">
 const APP='cinehall-3f9a1c', $=s=>document.querySelector(s);
-const cfg={appId:APP,relayUrls:['wss://relay.damus.io','wss://nos.lol','wss://relay.primal.net','wss://offchain.pub','wss://relay.snort.social'],relayRedundancy:4,rtcConfig:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}};
+// Ask for stereo Opus at up to 128 kbps (default WebRTC audio is mono, ~32 kbps, tuned for calls)
+const hqOpus=sdp=>{try{const m=sdp.match(/a=rtpmap:(\d+) opus\/48000/i);if(!m)return sdp;const re=new RegExp('(a=fmtp:'+m[1]+' )([^\\r\\n]*)');
+  return re.test(sdp)?sdp.replace(re,(a,p,q)=>p+(q.replace(/;?(stereo|sprop-stereo|maxaveragebitrate|usedtx|cbr)=\d+/g,'')+';stereo=1;sprop-stereo=1;maxaveragebitrate=128000;usedtx=0;cbr=0').replace(/^;/,'')):sdp}catch(e){return sdp}};
+class HQPC extends RTCPeerConnection{
+  async createOffer(...a){const d=await super.createOffer(...a);return {type:d.type,sdp:hqOpus(d.sdp)}}
+  async createAnswer(...a){const d=await super.createAnswer(...a);return {type:d.type,sdp:hqOpus(d.sdp)}}
+}
+const cfg={appId:APP,rtcPolyfill:HQPC,relayUrls:['wss://relay.damus.io','wss://nos.lol','wss://relay.primal.net','wss://offchain.pub','wss://relay.snort.social'],relayRedundancy:4,rtcConfig:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}};
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let me=store.get('ch_me');
 const hue=n=>[...n].reduce((a,c)=>a+c.charCodeAt(0),0)*47%360;
@@ -265,7 +272,7 @@ $('#count').onclick=()=>$('#members').classList.toggle('open');
 try{localStorage.removeItem('ch_q')}catch(e){}
 
 /* reactions */
-const EMO=['🔥','😂','😮','❤️','👏','😢'];
+const EMO=['🔥','😂','😮','❤️','👏','😢','🫂','😘'];
 $('#tray').innerHTML=EMO.map(e=>`<button data-e="${e}">${e}</button>`).join('');
 $('#reactBtn').onclick=()=>{$('#tray').classList.toggle('open');pop.classList.remove('open')};
 document.addEventListener('click',e=>{if(!e.target.closest('#tray,#reactBtn'))$('#tray').classList.remove('open')});
@@ -431,8 +438,8 @@ async function startShare(){
   const R=current; if(R.stream) return stopShare();
   const [w,h,f]=$('#qual').value.split('x').map(Number);
   try{
-    const s=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:w},height:{ideal:h},frameRate:{ideal:f}},audio:true});
-    R.stream=s; const vt=s.getVideoTracks()[0]; try{vt.contentHint='motion'}catch{}
+    const s=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:w},height:{ideal:h},frameRate:{ideal:f}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:2}});
+    R.stream=s; const vt=s.getVideoTracks()[0]; try{vt.contentHint='motion'}catch{} s.getAudioTracks().forEach(t=>{try{t.contentHint='music'}catch(e){}});
     R.room.addStream(s); R.sendShare(true); updateRoomUI();
     showVideo(s); $('#vid').muted=true; $('#shareBtn').textContent='Stop sharing'; $('#shareBig').classList.add('hide'); $('#fileBig').classList.add('hide');
     vt.onended=()=>stopShare(); setTimeout(()=>tune(R),1200);
@@ -451,6 +458,7 @@ function tune(R){
   try{
     const peers=R.room.getPeers?.()||{};
     Object.values(peers).forEach(pc=>pc.getSenders?.().forEach(s=>{
+      if(s.track?.kind==='audio'){const q=s.getParameters();q.encodings=q.encodings?.length?q.encodings:[{}];q.encodings[0].maxBitrate=128000;s.setParameters(q).catch(()=>{});return}
       if(s.track?.kind!=='video') return;
       const p=s.getParameters();
       p.encodings=p.encodings?.length?p.encodings:[{}];
@@ -474,7 +482,7 @@ async function startFile(file){
   try{await v.play()}catch(e){}
   const cap=v.captureStream?v.captureStream():(v.mozCaptureStream?v.mozCaptureStream():null);
   if(!cap||!cap.getVideoTracks().length){showVideo(null);return fail('Sharing files needs Chrome or Edge on a computer.')}
-  try{cap.getVideoTracks()[0].contentHint='motion'}catch(e){}
+  try{cap.getVideoTracks()[0].contentHint='motion'}catch(e){} cap.getAudioTracks().forEach(t=>{try{t.contentHint='music'}catch(e){}});
   R.stream=cap; R.fileURL=url;
   R.room.addStream(cap); R.sendShare(true); updateRoomUI();
   $('#shareBtn').textContent='Stop sharing'; $('#shareBig').classList.add('hide'); $('#fileBig').classList.add('hide');
