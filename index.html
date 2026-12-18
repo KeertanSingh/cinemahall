@@ -438,20 +438,16 @@ function stopShare(silent){
   if(!silent){R.sendShare(false);showVideo(null)}
   $('#shareBtn').textContent='Share screen'; $('#shareBig').classList.remove('hide'); $('#vid').muted=false;
 }
-// Keep video frames flowing smoothly so audio does not run ahead.
+// Preserve source resolution and restore the previous high-quality bitrate targets.
 function tune(R){
   try{
-    const q=$('#qual').value;
-    const fps=Number(q.split('x')[2])||30;
-    const maxBitrate=q.startsWith('1280')?2.5e6:(fps>=60?5e6:4e6);
     const peers=R.room.getPeers?.()||{};
     Object.values(peers).forEach(pc=>pc.getSenders?.().forEach(s=>{
       if(s.track?.kind!=='video') return;
       const p=s.getParameters();
       p.encodings=p.encodings?.length?p.encodings:[{}];
-      p.encodings[0].maxBitrate=maxBitrate;
-      p.encodings[0].maxFramerate=fps;
-      p.degradationPreference='maintain-framerate';
+      p.encodings[0].maxBitrate=($('#qual').value.endsWith('x60')?8:5)*1e6;
+      p.degradationPreference='maintain-resolution';
       s.setParameters(p).catch(()=>{});
     }));
   }catch{}
