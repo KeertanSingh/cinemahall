@@ -22,9 +22,11 @@
 html{background:var(--bg)}
 html,body{margin:0;overscroll-behavior:none}
 body{position:fixed;left:0;top:0;width:100%;height:var(--app-h,100dvh);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;color:var(--ink);overflow:hidden}
-body::before,body::after{content:"";position:fixed;z-index:-1;filter:blur(80px);opacity:var(--bo);animation:morph 30s ease-in-out infinite}
+body::before,body::after{content:"";position:fixed;z-index:-1;filter:blur(80px);opacity:var(--bo)}
 body::before{width:50vmax;height:50vmax;left:-12vmax;top:-14vmax;background:var(--b1)}
-body::after{width:46vmax;height:46vmax;right:-12vmax;bottom:-16vmax;background:var(--b2);animation-duration:38s;animation-direction:reverse}
+body::after{width:46vmax;height:46vmax;right:-12vmax;bottom:-16vmax;background:var(--b2)}
+body:not(.inroom)::before{animation:morph 30s ease-in-out infinite}
+body:not(.inroom)::after{animation:morph 38s ease-in-out infinite reverse}
 @keyframes morph{0%,100%{border-radius:42% 58% 63% 37%/45% 40% 60% 55%;transform:translate(0,0) rotate(0)}50%{border-radius:60% 40% 40% 60%/55% 60% 40% 45%;transform:translate(3vmax,2vmax) rotate(25deg)}}
 h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.01em}
 .glass{background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(28px) saturate(170%);-webkit-backdrop-filter:blur(28px) saturate(170%);border-radius:22px;box-shadow:0 8px 32px var(--shadow),inset 0 1px 0 var(--hi)}
@@ -78,7 +80,7 @@ body.inroom header{display:none}
 /* screen box follows the real video aspect ratio (--ar set from videoWidth/videoHeight) */
 .screen{position:relative;display:grid;place-items:center;overflow:hidden;background:var(--field);flex:none;width:min(100cqw,calc(100cqh*var(--ar,1.7778)));aspect-ratio:var(--ar,1.7778)}
 .screen video{width:100%;height:100%;object-fit:contain;background:#000}
-.screen{border-radius:15px}
+.screen{border-radius:15px;backdrop-filter:none;-webkit-backdrop-filter:none}
 .screen.live{background:#000}
 .idle{text-align:center;padding:20px}
 .idle h3{font-size:24px;margin-bottom:8px}
@@ -257,8 +259,7 @@ $('#chatClose').onclick=()=>setChat(false);
 $('#count').onclick=()=>$('#members').classList.toggle('open');
 
 /* remember quality choice */
-{const q=store.get('ch_q'); if(q&&[...$('#qual').options].some(o=>o.value===q))$('#qual').value=q;}
-$('#qual').onchange=e=>store.set('ch_q',e.target.value);
+try{localStorage.removeItem('ch_q')}catch(e){}
 
 /* reactions */
 const EMO=['🔥','😂','😮','❤️','👏','😢'];
@@ -383,17 +384,7 @@ function enter(code){
   getKick((d,id)=>{if(id!==R.hostId)return;toast('You were removed from the room');location.hash='#/'});
   getChat((d,id)=>{const p=R.peers.get(id);if(p)p.typ=0;showTyping();addMsg(nm(id),String(d.t).slice(0,400),false);notify()});
   getShare((on,id)=>{ const p=R.peers.get(id);if(p)p.sharing=!!on;updateRoomUI(); if(!on&&!R.stream) showVideo(null,nm(id)+' stopped sharing.') });
-  room.onPeerStream((s,id)=>{
-    showVideo(s,nm(id)+' is sharing');
-    // Ask supported WebRTC receivers to avoid accumulating excessive live-video delay.
-    tuneReceiver(R);
-    const retryUntil=Date.now()+12000;
-    const retry=setInterval(()=>{
-      if(current!==R||Date.now()>retryUntil){clearInterval(retry);return}
-      tuneReceiver(R);
-    },1500);
-    toast(nm(id)+' started sharing');
-  });
+  room.onPeerStream((s,id)=>{showVideo(s,nm(id)+' is sharing');toast(nm(id)+' started sharing')});
   setTimeout(()=>sendRooms&&sendRooms(mine()),500);
 }
 function leaveRoom(){
@@ -450,24 +441,6 @@ function stopShare(silent){
   R.stream.getTracks().forEach(t=>t.stop()); R.stream=null; updateRoomUI();
   if(!silent){R.sendShare(false);showVideo(null)}
   $('#shareBtn').textContent='Share screen'; $('#shareBig').classList.remove('hide'); $('#vid').muted=false;
-}
-// Reduce excess receive-side buffering where the browser exposes WebRTC controls.
-// playoutDelayHint is in seconds; jitterBufferTarget is in milliseconds.
-function tuneReceiver(R){
-  try{
-    const peers=R.room.getPeers?.()||{};
-    Object.values(peers).forEach(pc=>{
-      pc.getReceivers?.().forEach(receiver=>{
-        if(receiver.track?.kind!=='video') return;
-        try{
-          if('playoutDelayHint' in receiver) receiver.playoutDelayHint=0.1;
-        }catch{}
-        try{
-          if('jitterBufferTarget' in receiver) receiver.jitterBufferTarget=100;
-        }catch{}
-      });
-    });
-  }catch{}
 }
 // Preserve source resolution and restore the previous high-quality bitrate targets.
 function tune(R){
