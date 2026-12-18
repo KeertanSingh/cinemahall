@@ -106,6 +106,7 @@ body.inroom header{display:none}
 @media (prefers-reduced-motion:reduce){body::before,body::after{animation:none}*{transition:none!important}}
 </style>
 
+<meta name="application-name" content="Kotan">
 <meta name="theme-color" content="#0b0b0c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -163,9 +164,9 @@ body.inroom header{display:none}
   </nav>
   <div class="glass pop" id="pop">
     <select id="qual" title="Quality">
+      <option value="1280x720x30">720p · 30 fps (smoothest)</option>
       <option value="1920x1080x30">1080p · 30 fps</option>
-      <option value="1920x1080x60">1080p · 60 fps</option>
-      <option value="1280x720x30">720p · 30 fps</option>
+      <option value="1920x1080x60">1080p · 60 fps (fast upload only)</option>
     </select>
     <button class="btn gold" id="shareBtn">Share screen</button>
     <button class="btn" id="invite">Copy invite link</button>
@@ -351,17 +352,17 @@ async function startShare(){
   const R=current; if(R.stream) return stopShare();
   const [w,h,f]=$('#qual').value.split('x').map(Number);
   try{
-    const s=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:w},height:{ideal:h},frameRate:{ideal:f}},audio:true});
+    const s=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:w},height:{ideal:h},frameRate:{ideal:f}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     R.stream=s; const vt=s.getVideoTracks()[0]; try{vt.contentHint='motion'}catch{}
     R.room.addStream(s); R.sendShare(true);
     showVideo(s); $('#vid').muted=true; $('#shareBtn').textContent='Stop sharing'; $('#shareBig').classList.add('hide');
-    vt.onended=()=>stopShare(); setTimeout(()=>tune(R),1200);
+    vt.onended=()=>stopShare(); setTimeout(()=>tune(R),1200); R.tuneT=setInterval(()=>tune(R),8000);
   }catch(e){ if(e.name!=='NotAllowedError') toast('Could not start sharing') }
 }
 function stopShare(silent){
   const R=current; if(!R||!R.stream) return;
   try{R.room.removeStream(R.stream)}catch{}
-  R.stream.getTracks().forEach(t=>t.stop()); R.stream=null;
+  clearInterval(R.tuneT); R.stream.getTracks().forEach(t=>t.stop()); R.stream=null;
   if(!silent){R.sendShare(false);showVideo(null)}
   $('#shareBtn').textContent='Share screen'; $('#shareBig').classList.remove('hide'); $('#vid').muted=false;
 }
@@ -372,8 +373,8 @@ function tune(R){
     Object.values(bps).forEach(pc=>pc.getSenders?.().forEach(s=>{
       if(s.track?.kind!=='video') return;
       const p=s.getParameters(); p.encodings=p.encodings?.length?p.encodings:[{}];
-      p.encodings[0].maxBitrate=($('#qual').value.endsWith('x60')?8:5)*1e6;
-      p.degradationPreference='maintain-resolution';
+      const q=$('#qual').value; p.encodings[0].maxBitrate=q.startsWith('1280')?2.5e6:q.endsWith('x60')?6e6:4e6; p.encodings[0].maxFramerate=Number(q.split('x')[2]);
+      p.degradationPreference='maintain-framerate';
       s.setParameters(p).catch(()=>{});
     }));
   }catch{}
@@ -398,9 +399,11 @@ route();
 
 <script>
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
+  window.addEventListener("load", function () {
     navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
-      .catch(error => console.error("Kotan service worker registration failed:", error));
+      .catch(function (error) {
+        console.error("Kotan service worker registration failed:", error);
+      });
   });
 }
 </script>
