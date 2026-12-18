@@ -256,14 +256,16 @@ let lobby, sendRooms, pub=new Map(), current=null;
 function startLobby(){
   lobby=joinRoom(cfg,'lobby');
   const [s,g]=lobby.makeAction('rooms'); sendRooms=s;
-  g((list,id)=>{pub.set(id,list);renderPub()});
+  g((list,id)=>{pub.set(id,{list,t:Date.now()});renderPub()});
   lobby.onPeerJoin(id=>sendRooms(mine(),id));
   lobby.onPeerLeave(id=>{pub.delete(id);renderPub()});
   setInterval(()=>sendRooms(mine()),8000);
+  // rooms nobody has announced for 25s are gone (everyone left, closed tab, phone asleep)
+  setInterval(()=>{const now=Date.now();for(const [k,v] of pub)if(now-v.t>25000)pub.delete(k);renderPub()},5000);
 }
 const mine=()=>current&&current.pub?[{code:current.code,name:current.name,n:current.peers.size+1}]:[];
 function renderPub(){
-  const all=[...pub.values()].flat(); const seen=new Set(), rows=[];
+  const now=Date.now(), all=[...pub.values()].filter(v=>now-v.t<25000).flatMap(v=>v.list); const seen=new Set(), rows=[];
   for(const r of all){ if(!seen.has(r.code)){seen.add(r.code);rows.push(r)} }
   $('#pubList').innerHTML=rows.length?rows.map(r=>`<div class="room" data-c="${esc(r.code)}"><div><b>${esc(r.name)}</b><br><small>Code ${esc(r.code)}</small></div><small>${r.n} here</small></div>`).join(''):'<div class="empty">No public rooms right now. Create one!</div>';
   document.querySelectorAll('.room').forEach(el=>el.onclick=()=>location.hash='#/r/'+el.dataset.c);
