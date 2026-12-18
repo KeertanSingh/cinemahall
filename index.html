@@ -67,7 +67,9 @@ body.inroom header{display:none}
 .stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;container-type:size}
 /* screen box follows the real video aspect ratio (--ar set from videoWidth/videoHeight) */
 .screen{position:relative;display:grid;place-items:center;overflow:hidden;background:var(--field);flex:none;width:min(100cqw,calc(100cqh*var(--ar,1.7778)));aspect-ratio:var(--ar,1.7778)}
-.screen video{width:100%;height:100%;object-fit:contain;background:#000}
+.screen video{width:100%;height:calc(100%/1.06);object-fit:contain;background:#000}
+.screen{border-radius:8px}
+.screen.live{background:#000}
 .idle{text-align:center;padding:20px}
 .idle h3{font-size:24px;margin-bottom:8px}
 .idle p{color:var(--mute);margin:0 0 16px}
@@ -92,11 +94,13 @@ body.inroom header{display:none}
 .toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 18px;z-index:10;max-width:90%}
 @media (max-width:860px){.wrap{grid-template-columns:1fr}#home{padding:6px 14px 30px}header{padding:0 14px}.panel{padding:20px}}
 /* stacked: video on top, chat below (phones & tablets in portrait) */
-@media (orientation:portrait),(max-width:700px) and (min-height:501px){
+@media (max-width:700px),(min-width:701px) and (max-width:900px) and (min-height:501px){
  #room{display:flex;flex-direction:column;gap:10px;padding:10px;padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}
  .stage{container-type:normal;flex:0 1 auto;width:100%;aspect-ratio:var(--ar,1.7778);max-height:calc(100% - 250px)}
  .screen{width:100%;height:100%;aspect-ratio:auto}
  .side{flex:1 1 0}
+ body.kb .nav,body.kb #pop{display:none}
+ body.kb .stage{max-height:calc(100% - 175px)}
  #room.nochat .stage{flex:1 1 auto;aspect-ratio:auto;max-height:none}
 }
 @media (prefers-reduced-motion:reduce){body::before,body::after{animation:none}*{transition:none!important}}
@@ -223,7 +227,7 @@ $('#chatClose').onclick=()=>setChat(false);
 
 /* video container follows the real video aspect ratio */
 const vid=$('#vid');
-const setAR=()=>{if(vid.videoWidth&&vid.videoHeight)$('#room').style.setProperty('--ar',(vid.videoWidth/vid.videoHeight).toFixed(4))};
+const setAR=()=>{if(vid.videoWidth&&vid.videoHeight)$('#room').style.setProperty('--ar',(vid.videoWidth/vid.videoHeight/1.06).toFixed(4))};
 ['loadedmetadata','resize','playing'].forEach(e=>vid.addEventListener(e,setAR));
 
 /* keyboard-safe layout: app height tracks the visible viewport, page never shifts */
@@ -328,7 +332,7 @@ $('#leave').onclick=()=>location.hash='#/';
 
 /* ---------- screen share ---------- */
 function showVideo(stream,label){
-  const v=$('#vid'); v.srcObject=stream||null; if(!stream)$('#room').style.removeProperty('--ar');
+  const v=$('#vid'); v.srcObject=stream||null; if(!stream)$('#room').style.removeProperty('--ar'); $('#screen').classList.toggle('live',!!stream);
   v.classList.toggle('hide',!stream); $('#idle').classList.toggle('hide',!!stream);
   if(!stream&&label) toast(label);
 }
