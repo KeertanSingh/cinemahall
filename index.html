@@ -2,309 +2,107 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Cinehall</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Kotan</title>
+<script>(function(){var t;try{t=JSON.parse(localStorage.getItem('ch_theme'))}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})()</script>
 <style>
-:root{--ink:#f6efe6;--mute:#c9b8d6;--glass:rgba(255,255,255,.09);--edge:rgba(255,255,255,.22);--gold:#ffc857;--rose:#ff5d8f}
-*{box-sizing:border-box}
-html,body{height:100%;margin:0}
-body{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);background:#150a2b;overflow:hidden}
-body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(90px);z-index:-1}
-body::before{width:55vmax;height:55vmax;left:-15vmax;top:-20vmax;background:#6a2cff}
-body::after{width:50vmax;height:50vmax;right:-15vmax;bottom:-22vmax;background:#ff3d7a;opacity:.7}
-h1,h2,h3{font-family:Georgia,"Palatino Linotype",serif;margin:0;font-weight:700}
-.glass{background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.25)}
+:root{color-scheme:light;--ink:#111113;--mute:#6c6c72;--glass:rgba(255,255,255,.58);--edge:rgba(0,0,0,.08);--hi:rgba(255,255,255,.9);--field:rgba(255,255,255,.6);--bub:rgba(0,0,0,.06);--chip:rgba(0,0,0,.09);--accent:#111113;--accent-ink:#fff;--bg:#e9e9ec;--b1:#8e8cf5;--b2:#f08aa8;--bo:.28;--scrim:rgba(0,0,0,.25);--shadow:rgba(0,0,0,.12);--nl:36%;--danger:#d70015}
+[data-theme=dark]{color-scheme:dark;--ink:#f5f5f7;--mute:#98989f;--glass:rgba(255,255,255,.07);--edge:rgba(255,255,255,.12);--hi:rgba(255,255,255,.16);--field:rgba(255,255,255,.07);--bub:rgba(255,255,255,.09);--chip:rgba(255,255,255,.16);--accent:#f5f5f7;--accent-ink:#0b0b0c;--bg:#0b0b0c;--b1:#6967e8;--b2:#d9658a;--bo:.22;--scrim:rgba(0,0,0,.6);--shadow:rgba(0,0,0,.5);--nl:74%;--danger:#ff6961}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+html,body{margin:0;overscroll-behavior:none}
+body{position:fixed;left:0;top:0;width:100%;height:var(--app-h,100dvh);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;color:var(--ink);overflow:hidden}
+body::before,body::after{content:"";position:fixed;z-index:-1;filter:blur(80px);opacity:var(--bo);animation:morph 30s ease-in-out infinite}
+body::before{width:50vmax;height:50vmax;left:-12vmax;top:-14vmax;background:var(--b1)}
+body::after{width:46vmax;height:46vmax;right:-12vmax;bottom:-16vmax;background:var(--b2);animation-duration:38s;animation-direction:reverse}
+@keyframes morph{0%,100%{border-radius:42% 58% 63% 37%/45% 40% 60% 55%;transform:translate(0,0) rotate(0)}50%{border-radius:60% 40% 40% 60%/55% 60% 40% 45%;transform:translate(3vmax,2vmax) rotate(25deg)}}
+h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.01em}
+.glass{background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(28px) saturate(170%);-webkit-backdrop-filter:blur(28px) saturate(170%);border-radius:22px;box-shadow:0 8px 32px var(--shadow),inset 0 1px 0 var(--hi)}
 button,input,select{font:inherit;color:inherit}
-input,select{background:rgba(0,0,0,.25);border:1px solid var(--edge);border-radius:12px;padding:11px 14px;width:100%;outline:none}
-select option{color:#222}
-input:focus,select:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.btn{border:0;border-radius:12px;padding:11px 18px;font-weight:700;cursor:pointer;background:var(--glass);border:1px solid var(--edge)}
-.btn.gold{background:var(--gold);color:#2a1740;border-color:transparent}
-.btn.red{background:var(--rose);border-color:transparent}
-.btn:hover{filter:brightness(1.12)}
+input,select{font-size:16px;background:var(--field);border:1px solid var(--edge);border-radius:12px;padding:11px 14px;width:100%;outline:none}
+select option{color:#222;background:#fff}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btn{border-radius:12px;padding:11px 18px;font-weight:600;cursor:pointer;background:var(--glass);border:1px solid var(--edge);touch-action:manipulation}
+.btn.gold{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.red{color:var(--danger);border-color:var(--danger)}
+.btn:hover{filter:brightness(1.1)}
 .hide{display:none!important}
-/* top bar */
-header{display:flex;align-items:center;justify-content:space-between;padding:14px 22px}
-.logo{font-family:Georgia,serif;font-size:26px;font-weight:700;letter-spacing:.5px;color:var(--gold);cursor:pointer}
+.to-light{display:none}
+[data-theme=dark] .to-light{display:inline}
+[data-theme=dark] .to-dark{display:none}
+header{display:flex;align-items:center;justify-content:space-between;height:66px;padding:0 22px;padding-top:env(safe-area-inset-top)}
+body.inroom header{display:none}
+.hr{display:flex;align-items:center;gap:14px}
+.logo{font-size:24px;font-weight:700;letter-spacing:-.02em;cursor:pointer}
 .me{display:flex;align-items:center;gap:10px;cursor:pointer}
-.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#1a0d2e;flex:none}
-/* home */
-#home{height:calc(100% - 66px);overflow:auto;padding:10px 22px 40px}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#111;flex:none}
+#home{height:calc(100% - 66px);overflow:auto;padding:10px 22px 40px;overscroll-behavior:contain}
 .wrap{max-width:1020px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:22px}
 .panel{padding:26px}
-.panel h2{font-size:28px;margin-bottom:6px}
+.panel h2{font-size:26px;margin-bottom:6px}
 .panel p{color:var(--mute);margin:0 0 18px}
 .stack{display:grid;gap:12px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg label{display:block;text-align:center;padding:10px;border-radius:12px;border:1px solid var(--edge);cursor:pointer}
 .seg input{display:none}
-.seg input:checked+span{color:var(--gold)}
-.seg label:has(input:checked){background:rgba(255,200,87,.16);border-color:var(--gold)}
+.seg label:has(input:checked){background:var(--chip);border-color:var(--ink);font-weight:700}
 .join{display:flex;gap:8px}
 .rooms{display:grid;gap:10px;margin-top:6px}
-.room{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid var(--edge);cursor:pointer}
-.room:hover{border-color:var(--gold)}
+.room{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:14px;background:var(--field);border:1px solid var(--edge);cursor:pointer}
+.room:hover{border-color:var(--ink)}
 .room small{color:var(--mute)}
 .empty{color:var(--mute);padding:12px 0}
 .wide{grid-column:1/-1}
-/* room */
-#room{height:calc(100% - 66px);display:grid;grid-template-columns:1fr 340px;gap:16px;padding:0 16px 16px}
-.stage{display:flex;flex-direction:column;min-height:0}
-.screen{flex:1;min-height:0;position:relative;display:grid;place-items:center;overflow:hidden;background:rgba(0,0,0,.45)}
+/* room: side-by-side by default (tablet landscape, desktop, phone landscape) */
+#room{height:100%;display:grid;grid-template-columns:minmax(0,1fr) clamp(240px,30vw,360px);gap:16px;padding:16px;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+#room.nochat{grid-template-columns:minmax(0,1fr)}
+#room.nochat .side{display:none}
+.stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;container-type:size}
+/* screen box follows the real video aspect ratio (--ar set from videoWidth/videoHeight) */
+.screen{position:relative;display:grid;place-items:center;overflow:hidden;background:var(--field);flex:none;width:min(100cqw,calc(100cqh*var(--ar,1.7778)));aspect-ratio:var(--ar,1.7778)}
 .screen video{width:100%;height:100%;object-fit:contain;background:#000}
 .idle{text-align:center;padding:20px}
-.idle h3{font-size:26px;margin-bottom:8px}
+.idle h3{font-size:24px;margin-bottom:8px}
 .idle p{color:var(--mute);margin:0 0 16px}
-.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;margin-top:12px}
-.bar .title{margin-right:auto;min-width:0}
-.bar .title b{display:block;font-family:Georgia,serif;font-size:18px}
-.bar .title small{color:var(--mute)}
-.bar select{width:auto;padding:9px 12px}
-.side{display:flex;flex-direction:column;min-height:0;padding:14px}
-.side h3{font-size:18px;margin-bottom:10px;display:flex;justify-content:space-between}
-.side h3 small{font-family:inherit;font-weight:400;color:var(--mute)}
-#msgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
-.m{max-width:88%;padding:8px 12px;border-radius:16px;background:rgba(255,255,255,.12);word-wrap:break-word;overflow-wrap:anywhere}
+.fab{position:absolute;top:12px;z-index:6;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;cursor:pointer;padding:0}
+#gearBtn{left:12px}#chatBtn{right:12px}
+.fab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dot{position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--danger)}
+.pop{position:absolute;left:12px;top:62px;z-index:6;width:min(320px,calc(100% - 24px));padding:16px;display:none;flex-direction:column;gap:10px}
+.pop.open{display:flex}
+.pop b{display:block;font-size:18px}
+.pop small{color:var(--mute)}
+.side{display:flex;flex-direction:column;min-height:0;min-width:0;padding:14px}
+.side h3{font-size:17px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.side h3 small{font-weight:400;color:var(--mute)}
+.x{padding:4px 10px;border-radius:10px}
+#msgs{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.m{max-width:88%;padding:8px 12px;border-radius:16px;background:var(--bub);overflow-wrap:anywhere}
 .m b{display:block;font-size:12px;margin-bottom:2px}
-.m.mine{align-self:flex-end;background:rgba(255,200,87,.25)}
+.m.mine{align-self:flex-end;background:var(--chip)}
 .m.sys{align-self:center;background:none;color:var(--mute);font-size:13px}
-.send{display:flex;gap:8px;margin-top:10px}
-/* modal */
-.modal{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,4,24,.55);z-index:9;padding:16px}
+.send{display:flex;gap:8px;margin-top:10px;flex:none}
+.modal{position:absolute;inset:0;display:grid;place-items:center;background:var(--scrim);z-index:9;padding:16px;overflow:auto}
 .modal .glass{padding:28px;width:min(400px,100%)}
 .modal h2{margin-bottom:6px}.modal p{color:var(--mute);margin:0 0 16px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 18px;z-index:10}
-/* Responsive layout: keep the app viewport fixed; scroll only the content areas. */
-html,body{min-height:0}
-body{height:var(--app-height,100dvh);display:flex;flex-direction:column}
-header{flex:0 0 62px;min-height:62px}
-#home,#room{height:auto;flex:1 1 auto;min-height:0}
-#home{overflow-y:auto;overscroll-behavior:contain}
-#room{overflow:hidden}
-.stage,.side{min-width:0;min-height:0}
-#msgs{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
-.send{flex:none}
-@media(max-width:860px){
- .wrap{grid-template-columns:1fr;gap:14px}
- #home{padding:8px 12px calc(24px + env(safe-area-inset-bottom))}
- .panel{padding:20px}
- .panel h2{font-size:25px}
- #room{
-   grid-template-columns:minmax(0,1fr);
-   grid-template-rows:auto minmax(0,1fr);
-   gap:10px;
-   padding:0 10px calc(10px + env(safe-area-inset-bottom));
-   overflow:hidden;
- }
- .stage{overflow:visible;min-height:0}
- .screen{
-   position:sticky;
-   top:0;
-   z-index:5;
-   flex:0 0 auto;
-   width:100%;
-   height:auto;
-   aspect-ratio:16 / 9;
-   min-height:0;
-   border-radius:18px;
-   background-color:#080510;
- }
- .bar{gap:7px;padding:9px;margin-top:8px;border-radius:16px}
- .bar .title{flex:1 1 52%;margin:0;min-width:0}
- .bar .title b{font-size:16px}
- .bar .title small{font-size:11px}
- .bar select{flex:1 1 35%;width:35%;min-width:0;padding:9px 7px;font-size:12px}
- .bar .btn{flex:1 1 0;min-width:0;padding:10px 7px;font-size:12px;white-space:nowrap}
- .side{padding:12px;border-radius:18px}
- .side h3{margin-bottom:8px}
- #msgs{padding:0 2px 4px}
- .send{padding-bottom:2px}
- .send .btn{flex:none;padding:10px 13px}
- .idle h3{font-size:22px}
+.toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 18px;z-index:10;max-width:90%}
+@media (max-width:860px){.wrap{grid-template-columns:1fr}#home{padding:6px 14px 30px}header{padding:0 14px}.panel{padding:20px}}
+/* stacked: video on top, chat below (phones & tablets in portrait) */
+@media (orientation:portrait),(max-width:700px) and (min-height:501px){
+ #room{display:flex;flex-direction:column;gap:10px;padding:10px;padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}
+ .stage{container-type:normal;flex:0 1 auto;width:100%;aspect-ratio:var(--ar,1.7778);max-height:calc(100% - 190px)}
+ .screen{width:100%;height:100%;aspect-ratio:auto}
+ .side{flex:1 1 0}
+ #room.nochat .stage{flex:1 1 auto;aspect-ratio:auto;max-height:none}
 }
-/* Keyboard mode: dock video to the visible viewport and pin chat
-   between the video and the top edge of the on-screen keyboard. */
-@media(max-width:860px){
- body.keyboard-open{
-   overflow:hidden;
-   overscroll-behavior:none;
- }
- body.keyboard-open header{display:none}
- body.keyboard-open #room{
-   position:static;
-   display:block;
-   height:100%;
-   min-height:0;
-   padding:0;
-   overflow:visible;
- }
- body.keyboard-open .stage{
-   height:0;
-   min-height:0;
-   overflow:visible;
- }
- body.keyboard-open .screen{
-   position:fixed;
-   top:calc(var(--vv-top, 0px) + 6px);
-   left:8px;
-   right:8px;
-   z-index:50;
-   width:auto;
-   height:var(--dock-height, 42vw);
-   min-height:0;
-   aspect-ratio:auto;
-   margin:0;
-   box-shadow:0 8px 28px rgba(0,0,0,.55);
- }
- body.keyboard-open .screen video{
-   display:block;
-   width:100%;
-   height:100%;
-   object-fit:contain;
- }
- body.keyboard-open .idle{padding:6px}
- body.keyboard-open .idle h3{font-size:15px}
- body.keyboard-open .idle p{font-size:11px;margin-bottom:6px}
- body.keyboard-open .idle .btn{padding:6px 9px;font-size:11px}
- body.keyboard-open .bar{display:none}
- body.keyboard-open .side{
-   position:fixed;
-   z-index:40;
-   left:8px;
-   right:8px;
-   top:calc(var(--vv-top, 0px) + var(--dock-height, 42vw) + 16px);
-   bottom:calc(100dvh - var(--vv-top, 0px) - var(--vv-height, 50dvh));
-   min-height:0;
-   height:auto;
-   padding:12px;
-   overflow:hidden;
-   display:flex;
-   flex-direction:column;
-   background:rgba(55,28,86,.94);
-   backdrop-filter:blur(18px);
-   -webkit-backdrop-filter:blur(18px);
- }
- body.keyboard-open .side h3{flex:none;margin-bottom:8px}
- body.keyboard-open #msgs{
-   min-height:0;
-   flex:1 1 auto;
-   overflow-y:auto;
-   overscroll-behavior:contain;
-   -webkit-overflow-scrolling:touch;
- }
- body.keyboard-open .send{
-   flex:none;
-   margin-top:8px;
-   padding-bottom:env(safe-area-inset-bottom);
-   background:transparent;
- }
-}
-@media(max-width:420px){
- header{padding:10px 14px}
- .logo{font-size:23px}
- .me{gap:7px;font-size:13px}
- .av{width:30px;height:30px}
- #room{grid-template-rows:auto minmax(0,1fr);padding-left:8px;padding-right:8px}
- .bar .title{flex-basis:50%}
- .bar select{flex-basis:38%;width:38%}
- .bar .btn{font-size:11px;padding:9px 5px}
- .m{max-width:94%}
- .join{gap:6px}
- .join .btn{padding-left:12px;padding-right:12px}
-}
-@media(max-height:620px) and (max-width:860px){
- #room{grid-template-rows:auto minmax(0,1fr)}
- .screen{aspect-ratio:16 / 9}
- .bar{gap:5px;padding:7px;margin-top:6px}
- .bar .title b{font-size:14px}
- .bar .title small{font-size:11px}
- .bar .btn{padding:7px 5px}
-}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-
-/* CINEHALL MINIMAL THEME — charcoal, grey, white and cherry blossom */
-:root{
-  --ink:#f4f3f2;
-  --mute:#a9a7aa;
-  --glass:rgba(34,35,38,.94);
-  --edge:rgba(255,255,255,.12);
-  --gold:#efb8c7;
-  --rose:#d98fa5;
-}
-html,body{background:#111214!important;color:var(--ink)}
-body::before,body::after{display:none!important;content:none!important}
-body{background:#111214!important}
-h1,h2,h3,.logo,.bar .title b{font-family:Georgia,"Palatino Linotype",serif}
-.logo{color:#f0b8c7}
-.glass{
-  background:rgba(30,31,34,.96);
-  border:1px solid rgba(255,255,255,.11);
-  box-shadow:0 8px 28px rgba(0,0,0,.24);
-  backdrop-filter:blur(14px);
-  -webkit-backdrop-filter:blur(14px);
-}
-input,select{
-  color:#f4f3f2;
-  background:#191a1d;
-  border:1px solid #45464b;
-}
-input::placeholder{color:#85838a}
-input:focus,select:focus,button:focus-visible{
-  outline:2px solid #efb8c7;
-  outline-offset:2px;
-}
-.btn{
-  color:#f4f3f2;
-  background:#292a2e;
-  border:1px solid #4b4c51;
-}
-.btn.gold{
-  color:#21181c;
-  background:#efb8c7;
-  border-color:#efb8c7;
-}
-.btn.red{
-  color:#fff;
-  background:#a96e80;
-  border-color:#a96e80;
-}
-.av{background:#efb8c7!important;color:#21181c!important}
-.panel p,.bar .title small,.side h3 small,.room small,.empty,.idle p,.modal p{color:#aaa8ad}
-.seg label{border-color:#45464b}
-.seg input:checked+span{color:#efb8c7}
-.seg label:has(input:checked){background:rgba(239,184,199,.10);border-color:#efb8c7}
-.room{background:#1b1c1f;border-color:#3b3c40}
-.room:hover{border-color:#efb8c7}
-.screen{background:#050506}
-.side{background:#1c1d20}
-.m{background:#303136;color:#f4f3f2}
-.m.mine{background:rgba(239,184,199,.19);border:1px solid rgba(239,184,199,.22)}
-.m.sys{color:#aaa8ad}
-.modal{background:rgba(0,0,0,.72)}
-.toast{background:#292a2e;color:#f4f3f2}
-body.keyboard-open .side{background:rgba(28,29,32,.98)}
-body.keyboard-open .send{background:transparent}
-@media(max-width:860px){
-  .panel,.side,.bar{border-radius:18px}
-  .screen{border-color:#34353a}
-}
-
+@media (prefers-reduced-motion:reduce){body::before,body::after{animation:none}*{transition:none!important}}
 </style>
-
-<link rel="manifest" href="./manifest.webmanifest">
-<meta name="theme-color" content="#111214">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Cinehall">
-<link rel="apple-touch-icon" href="./icons/icon-192.png">
-
 </head>
 <body>
 
 <header>
-  <div class="logo" id="logo">Cinehall</div>
-  <div class="me" id="meBtn" title="Edit profile"><span id="meName"></span><div class="av" id="meAv"></div></div>
+  <div class="logo" id="logo">Kotan</div>
+  <div class="hr"><button class="btn" id="themeBtn"><span class="to-dark">☾ Dark</span><span class="to-light">☀ Light</span></button><div class="me" id="meBtn" title="Edit profile"><span id="meName"></span><div class="av" id="meAv"></div></div></div>
 </header>
 
 <!-- HOME -->
@@ -348,8 +146,10 @@ body.keyboard-open .send{background:transparent}
       </div>
       <video id="vid" class="hide" autoplay playsinline controls></video>
     </div>
-    <div class="glass bar">
-      <div class="title"><b id="rTitle"></b><small id="rSub"></small></div>
+    <button class="glass fab" id="gearBtn" aria-label="Room settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    <button class="glass fab" id="chatBtn" aria-label="Show or hide chat" title="Chat"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><i class="dot hide" id="chatDot"></i></button>
+    <div class="glass pop" id="pop">
+      <div><b id="rTitle"></b><small id="rSub"></small></div>
       <select id="qual" title="Quality">
         <option value="1920x1080x30">1080p · 30 fps</option>
         <option value="1920x1080x60">1080p · 60 fps</option>
@@ -357,14 +157,15 @@ body.keyboard-open .send{background:transparent}
       </select>
       <button class="btn gold" id="shareBtn">Share screen</button>
       <button class="btn" id="invite">Copy invite link</button>
-      <button class="btn red" id="leave">Leave</button>
+      <button class="btn" id="themeBtn2"><span class="to-dark">☾ Dark theme</span><span class="to-light">☀ Light theme</span></button>
+      <button class="btn red" id="leave">Leave room</button>
     </div>
   </div>
   <aside class="glass side">
-    <h3>Chat <small id="count"></small></h3>
+    <h3><span>Chat <small id="count"></small></span><button class="btn x" id="chatClose" aria-label="Close chat">✕</button></h3>
     <div id="msgs"></div>
     <div class="send">
-      <input id="msgIn" placeholder="Say something…" maxlength="400" autocomplete="off">
+      <input id="msgIn" placeholder="Say something…" maxlength="400" autocomplete="off" enterkeyhint="send">
       <button class="btn gold" id="sendBtn">Send</button>
     </div>
   </aside>
@@ -373,7 +174,7 @@ body.keyboard-open .send{background:transparent}
 <!-- LOGIN -->
 <div class="modal" id="login">
   <div class="glass">
-    <h2>Welcome to Cinehall</h2>
+    <h2>Welcome to Kotan</h2>
     <p>Pick a name. It is saved in this browser only.</p>
     <div class="stack">
       <input id="nameIn" placeholder="Display name" maxlength="20">
@@ -388,16 +189,51 @@ const cfg={appId:APP,relayUrls:['wss://relay.damus.io','wss://nos.lol','wss://re
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let me=store.get('ch_me');
 const hue=n=>[...n].reduce((a,c)=>a+c.charCodeAt(0),0)*47%360;
-const color=n=>"#f0b8c7";
+const color=(n,l='var(--nl)')=>`hsl(${hue(n)} 55% ${l})`;
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(t){const d=document.createElement('div');d.className='glass toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2400)}
 
 /* ---------- login ---------- */
-function paintMe(){ $('#meName').textContent=me.name; const a=$('#meAv'); a.textContent=me.name[0].toUpperCase(); a.style.background=color(me.name) }
+function paintMe(){ $('#meName').textContent=me.name; const a=$('#meAv'); a.textContent=me.name[0].toUpperCase(); a.style.background=color(me.name,'72%') }
 $('#saveName').onclick=()=>{const n=$('#nameIn').value.trim(); if(!n) return $('#nameIn').focus(); me={name:n,id:me?.id||crypto.randomUUID()}; store.set('ch_me',me); $('#login').classList.add('hide'); paintMe(); route()};
 $('#nameIn').onkeydown=e=>{if(e.key==='Enter')$('#saveName').click()};
 $('#meBtn').onclick=()=>{$('#nameIn').value=me?.name||''; $('#login').classList.remove('hide')};
 if(me){paintMe();$('#login').classList.add('hide')} else setTimeout(()=>$('#nameIn').focus(),50);
+
+/* theme, settings gear, chat toggle */
+const root=document.documentElement;
+const toggleTheme=()=>{const t=root.dataset.theme==='dark'?'light':'dark';root.dataset.theme=t;store.set('ch_theme',t)};
+$('#themeBtn').onclick=toggleTheme; $('#themeBtn2').onclick=toggleTheme;
+const pop=$('#pop');
+$('#gearBtn').onclick=()=>pop.classList.toggle('open');
+$('#shareBtn').addEventListener('click',()=>pop.classList.remove('open'));
+document.addEventListener('click',e=>{if(!e.target.closest('#pop,#gearBtn'))pop.classList.remove('open')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')pop.classList.remove('open')});
+function setChat(open){$('#room').classList.toggle('nochat',!open); if(open){$('#chatDot').classList.add('hide');scroll()}}
+$('#chatBtn').onclick=()=>setChat($('#room').classList.contains('nochat'));
+$('#chatClose').onclick=()=>setChat(false);
+
+/* video container follows the real video aspect ratio */
+const vid=$('#vid');
+const setAR=()=>{if(vid.videoWidth&&vid.videoHeight)$('#room').style.setProperty('--ar',(vid.videoWidth/vid.videoHeight).toFixed(4))};
+['loadedmetadata','resize','playing'].forEach(e=>vid.addEventListener(e,setAR));
+
+/* keyboard-safe layout: app height tracks the visible viewport, page never shifts */
+const vv=window.visualViewport; let base=0,lastW=innerWidth,wasKb=false;
+function fit(){
+  if(innerWidth!==lastW){base=0;lastW=innerWidth}
+  const h=vv?vv.height:innerHeight; base=Math.max(base,h);
+  document.documentElement.style.setProperty('--app-h',h+'px');
+  document.body.style.top=(vv?vv.offsetTop:0)+'px';
+  const kb=h<base-120; document.body.classList.toggle('kb',kb);
+  if(kb!==wasKb){wasKb=kb;try{setTimeout(scroll,60)}catch(e){}}
+  if(window.scrollY||window.scrollX)window.scrollTo(0,0);
+}
+if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
+addEventListener('resize',fit);
+addEventListener('orientationchange',()=>{base=0;setTimeout(fit,300)});
+fit();
+$('#sendBtn').addEventListener('pointerdown',e=>e.preventDefault()); // keep keyboard open after Send
 
 let joinRoom;
 try{({joinRoom}=await import('https://esm.sh/trystero@0.21.5/nostr'))}catch(e){console.error(e)}
@@ -472,6 +308,7 @@ function updateRoomUI(){
 }
 function sys(t){const d=document.createElement('div');d.className='m sys';d.textContent=t;$('#msgs').append(d);scroll()}
 function addMsg(name,text,mineMsg){
+  if(!mineMsg&&$('#room').classList.contains('nochat'))$('#chatDot').classList.remove('hide');
   const d=document.createElement('div');d.className='m'+(mineMsg?' mine':'');
   d.innerHTML=`<b style="color:${color(name)}">${esc(name)}</b>${esc(text)}`;$('#msgs').append(d);scroll()
 }
@@ -483,21 +320,8 @@ $('#leave').onclick=()=>location.hash='#/';
 
 /* ---------- screen share ---------- */
 function showVideo(stream,label){
-  const v=$('#vid'); v.srcObject=stream||null;
+  const v=$('#vid'); v.srcObject=stream||null; if(!stream)$('#room').style.removeProperty('--ar');
   v.classList.toggle('hide',!stream); $('#idle').classList.toggle('hide',!!stream);
-  const frame=$('#screen');
-  // On phones, size the video frame to the shared media's real aspect ratio.
-  // The idle placeholder defaults to 16:9 until a stream is received.
-  if(!stream) frame.style.aspectRatio='16 / 9';
-  else {
-    const setRatio=()=>{
-      if(v.videoWidth && v.videoHeight) {
-        frame.style.aspectRatio=`${v.videoWidth} / ${v.videoHeight}`;
-      }
-    };
-    v.addEventListener('loadedmetadata',setRatio,{once:true});
-    if(v.videoWidth && v.videoHeight) setRatio();
-  }
   if(!stream&&label) toast(label);
 }
 async function startShare(){
@@ -539,6 +363,7 @@ function route(){
   if(!joinRoom){$('#home').classList.remove('hide');return}
   const m=location.hash.match(/^#\/r\/([A-Za-z0-9]{3,12})$/);
   leaveRoom();
+  document.body.classList.toggle('inroom',!!m);
   if(m){ $('#home').classList.add('hide'); $('#room').classList.remove('hide'); enter(m[1].toUpperCase()) }
   else{ $('#room').classList.add('hide'); $('#home').classList.remove('hide'); renderPub() }
 }
@@ -547,50 +372,5 @@ addEventListener('beforeunload',()=>current&&current.room.leave());
 if(joinRoom) startLobby();
 route();
 </script>
-
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js").catch(err => {
-      console.error("Cinehall service worker registration failed:", err);
-    });
-  });
-}
-</script>
-<script>
-(() => {
-  const updateAppViewport = () => {
-    const vv = window.visualViewport;
-    const visibleHeight = vv ? vv.height : window.innerHeight;
-    const visualTop = vv ? vv.offsetTop : 0;
-    document.documentElement.style.setProperty("--app-height", `${visibleHeight}px`);
-    document.documentElement.style.setProperty("--vv-height", `${visibleHeight}px`);
-    document.documentElement.style.setProperty("--vv-top", `${visualTop}px`);
-    document.documentElement.style.setProperty("--dock-height", `calc((100vw - 16px) * 9 / 16)`);
-
-    // Detect the Android keyboard from the reduced visual viewport.
-    const keyboardOpen = !!vv && (window.innerHeight - vv.height) > 140;
-    document.body.classList.toggle("keyboard-open", keyboardOpen);
-    if (keyboardOpen) {
-      // Keep the document origin stable; only the chat message list should scroll.
-      requestAnimationFrame(() => window.scrollTo(0, 0));
-    }
-  };
-
-  updateAppViewport();
-  window.addEventListener("resize", updateAppViewport);
-  window.addEventListener("focusin", event => {
-    if (event.target && (event.target.id === "msgIn")) {
-      setTimeout(updateAppViewport, 80);
-    }
-  });
-  window.addEventListener("focusout", () => setTimeout(updateAppViewport, 180));
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener("resize", updateAppViewport);
-    window.visualViewport.addEventListener("scroll", updateAppViewport);
-  }
-})();
-</script>
-
 </body>
 </html>
