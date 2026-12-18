@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Kotan</title>
+<meta name="application-name" content="Kotan">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kotan">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Watch together: share your screen and chat in a room.">
+<meta property="og:title" content="Kotan"><meta property="og:description" content="Join my room on Kotan. Share your screen and chat together."><meta property="og:type" content="website">
 <script>(function(){var t;try{t=JSON.parse(localStorage.getItem('ch_theme'))}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')})()</script>
 <style>
 :root{color-scheme:light;--ink:#111113;--mute:#6c6c72;--glass:rgba(255,255,255,.58);--edge:rgba(0,0,0,.08);--hi:rgba(255,255,255,.9);--field:rgba(255,255,255,.6);--bub:rgba(0,0,0,.06);--chip:rgba(0,0,0,.09);--accent:#111113;--accent-ink:#fff;--bg:#e9e9ec;--b1:#8e8cf5;--b2:#f08aa8;--bo:.28;--scrim:rgba(0,0,0,.25);--shadow:rgba(0,0,0,.12);--nl:36%;--danger:#d70015}
@@ -92,6 +102,20 @@ body.inroom header{display:none}
 .modal .glass{padding:28px;width:min(400px,100%)}
 .modal h2{margin-bottom:6px}.modal p{color:var(--mute);margin:0 0 16px}
 .toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 18px;z-index:10;max-width:90%}
+.tray{position:absolute;right:16px;top:70px;z-index:6;padding:8px;display:none;gap:2px}
+.tray.open{display:flex}
+.tray button{font-size:24px;line-height:1;background:none;border:0;cursor:pointer;padding:6px 8px;border-radius:12px}
+.tray button:hover{background:var(--chip)}
+#fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+.fl{position:absolute;bottom:6%;font-size:34px;animation:rise 2.4s ease-out forwards}
+@keyframes rise{0%{bottom:6%;opacity:0;transform:scale(.6)}15%{opacity:1}100%{bottom:75%;opacity:0;transform:scale(1.25)}}
+.members{display:none;flex-wrap:wrap;gap:6px;margin-bottom:10px;flex:none}
+.members.open{display:flex}
+.chip{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--bub);display:inline-flex;align-items:center;gap:5px}
+.chip em{font-style:normal;color:var(--mute)}
+.chip button{background:none;border:0;cursor:pointer;color:var(--mute);padding:0 0 0 2px;font-size:12px}
+.typing{height:18px;font-size:12px;color:var(--mute);flex:none;margin-top:6px}
+body.kb .members,body.kb #tray{display:none!important}
 @media (max-width:860px){.wrap{grid-template-columns:1fr}#home{padding:6px 14px 30px}header{padding:0 14px}.panel{padding:20px}}
 /* stacked: video on top, chat below (phones & tablets in portrait) */
 @media (max-width:700px),(min-width:701px) and (max-width:900px) and (min-height:501px){
@@ -103,18 +127,8 @@ body.inroom header{display:none}
  body.kb .stage{max-height:calc(100% - 175px)}
  #room.nochat .stage{flex:1 1 auto;aspect-ratio:auto;max-height:none}
 }
-@media (prefers-reduced-motion:reduce){body::before,body::after{animation:none}*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.fl{display:none}body::before,body::after{animation:none}*{transition:none!important}}
 </style>
-
-<meta name="application-name" content="Kotan">
-<meta name="theme-color" content="#0b0b0c">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Kotan">
-<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
-<link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png">
-<link rel="manifest" href="./manifest.webmanifest">
-
 </head>
 <body>
 
@@ -158,20 +172,23 @@ body.inroom header{display:none}
   <nav class="glass nav">
     <div class="nt"><b id="rTitle"></b><small id="rSub"></small></div>
     <div class="nb">
+      <button class="ib" id="reactBtn" aria-label="Reactions" title="Reactions"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg></button>
       <button class="ib" id="gearBtn" aria-label="Room settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       <button class="ib" id="chatBtn" aria-label="Show or hide chat" title="Chat"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><i class="dot hide" id="chatDot"></i></button>
     </div>
   </nav>
+  <div class="glass tray" id="tray"></div>
   <div class="glass pop" id="pop">
     <select id="qual" title="Quality">
-      <option value="1280x720x30">720p · 30 fps (smoothest)</option>
       <option value="1920x1080x30">1080p · 30 fps</option>
-      <option value="1920x1080x60">1080p · 60 fps (fast upload only)</option>
+      <option value="1920x1080x60">1080p · 60 fps</option>
+      <option value="1280x720x30">720p · 30 fps</option>
     </select>
     <button class="btn gold" id="shareBtn">Share screen</button>
     <button class="btn" id="invite">Copy invite link</button>
     <button class="btn" id="themeBtn2"><span class="to-dark">☾ Dark theme</span><span class="to-light">☀ Light theme</span></button>
-    <button class="btn red" id="leave">Leave room</button>
+    <button class="btn hide" id="lockBtn">Lock room</button>
+      <button class="btn red" id="leave">Leave room</button>
   </div>
   <div class="stage">
     <div class="glass screen" id="screen">
@@ -181,11 +198,14 @@ body.inroom header{display:none}
         <button class="btn gold" id="shareBig">Share screen</button>
       </div>
       <video id="vid" class="hide" autoplay playsinline controls></video>
+      <div id="fx"></div>
     </div>
   </div>
   <aside class="glass side">
-    <h3><span>Chat <small id="count"></small></span><button class="btn x" id="chatClose" aria-label="Close chat">✕</button></h3>
+    <h3><span>Chat <small id="count" role="button" tabindex="0" style="cursor:pointer" title="Show members"></small></span><button class="btn x" id="chatClose" aria-label="Close chat">✕</button></h3>
+    <div class="members" id="members"></div>
     <div id="msgs"></div>
+    <div class="typing" id="typing"></div>
     <div class="send">
       <input id="msgIn" placeholder="Say something…" maxlength="400" autocomplete="off" enterkeyhint="send">
       <button class="btn gold" id="sendBtn">Send</button>
@@ -207,7 +227,9 @@ body.inroom header{display:none}
 
 <script type="module">
 const APP='cinehall-3f9a1c', $=s=>document.querySelector(s);
-const cfg={appId:APP,relayUrls:['wss://relay.damus.io','wss://nos.lol','wss://relay.primal.net','wss://offchain.pub','wss://relay.snort.social'],relayRedundancy:4};
+// Optional TURN relay for strict networks. Example: {urls:'turn:your.server:443',username:'user',credential:'pass'}
+const TURN=[];
+const cfg={appId:APP,relayUrls:['wss://relay.damus.io','wss://nos.lol','wss://relay.primal.net','wss://offchain.pub','wss://relay.snort.social'],relayRedundancy:4,rtcConfig:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},...TURN]}};
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let me=store.get('ch_me');
 const hue=n=>[...n].reduce((a,c)=>a+c.charCodeAt(0),0)*47%360;
@@ -234,6 +256,41 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')pop.classList.remove
 function setChat(open){$('#room').classList.toggle('nochat',!open); if(open){$('#chatDot').classList.add('hide');scroll()}}
 $('#chatBtn').onclick=()=>setChat($('#room').classList.contains('nochat'));
 $('#chatClose').onclick=()=>setChat(false);
+$('#count').onclick=()=>$('#members').classList.toggle('open');
+
+/* remember quality choice */
+{const q=store.get('ch_q'); if(q&&[...$('#qual').options].some(o=>o.value===q))$('#qual').value=q;}
+$('#qual').onchange=e=>store.set('ch_q',e.target.value);
+
+/* reactions */
+const EMO=['🔥','😂','😮','❤️','😘','😢','🫂'];
+$('#tray').innerHTML=EMO.map(e=>`<button data-e="${e}">${e}</button>`).join('');
+$('#reactBtn').onclick=()=>{$('#tray').classList.toggle('open');pop.classList.remove('open')};
+document.addEventListener('click',e=>{if(!e.target.closest('#tray,#reactBtn'))$('#tray').classList.remove('open')});
+$('#tray').onclick=e=>{const b=e.target.closest('[data-e]');if(!b||!current)return;current.sendReact({e:b.dataset.e});floatEmoji(b.dataset.e)};
+function floatEmoji(e){const f=document.createElement('span');f.className='fl';f.textContent=e;f.style.left=(10+Math.random()*80)+'%';$('#fx').append(f);setTimeout(()=>f.remove(),2500)}
+
+/* typing indicator */
+$('#msgIn').addEventListener('input',()=>{const R=current;if(!R)return;const n=Date.now();if(n-(R.lastTyp||0)>2500){R.lastTyp=n;R.sendTyping(1)}});
+function showTyping(){const R=current;if(!R)return;const now=Date.now();const n=[...R.peers.values()].filter(p=>now-(p.typ||0)<4000).map(p=>p.name);$('#typing').textContent=n.length?(n.length>2?'Several people are typing…':n.join(' and ')+(n.length>1?' are':' is')+' typing…'):''}
+
+/* sound + tab title alerts, keep screen awake */
+let unread=0,actx=null,wl=null;
+addEventListener('pointerdown',()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}},{once:true});
+function beep(){try{if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=.04;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.12)}catch(e){}}
+function notify(){const closed=$('#room').classList.contains('nochat');if(document.hidden){unread++;document.title='('+unread+') Kotan'}if(closed||document.hidden)beep()}
+async function keepAwake(){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){unread=0;document.title='Kotan';if(current)keepAwake()}});
+
+/* host: lock room, remove members */
+$('#lockBtn').onclick=()=>{const R=current;if(!R||!R.own)return;R.locked=!R.locked;R.sendMeta({name:R.name,pub:R.pub,locked:R.locked});updateRoomUI();toast(R.locked?'Room locked: nobody new can join':'Room unlocked')};
+$('#members').onclick=e=>{const k=e.target.closest('[data-k]');if(k&&current&&current.own)current.sendKick({},k.dataset.k)};
+function renderMembers(){
+  const R=current;if(!R)return;
+  const chip=(name,id,you)=>{const p=you?null:R.peers.get(id);const host=you?R.own:R.hostId===id;const sh=you?!!R.stream:!!(p&&p.sharing);
+    return `<span class="chip">${esc(name)}${you?' <em>(you)</em>':''}${host?' <em>host</em>':''}${sh?' <em>sharing</em>':''}${R.own&&!you?`<button data-k="${esc(id)}" aria-label="Remove ${esc(name)}" title="Remove">✕</button>`:''}</span>`};
+  $('#members').innerHTML=chip(me.name,null,true)+[...R.peers].map(([id,p])=>chip(p.name,id,false)).join('');
+}
 
 /* video container follows the real video aspect ratio */
 const vid=$('#vid');
@@ -301,34 +358,48 @@ function enter(code){
   const [sendChat,getChat]=room.makeAction('chat');
   const [sendMeta,getMeta]=room.makeAction('meta');
   const [sendShare,getShare]=room.makeAction('share');
-  R.sendChat=sendChat; R.sendShare=sendShare;
+  const [sendReact,getReact]=room.makeAction('react');
+  const [sendTyping,getTyping]=room.makeAction('typing');
+  const [sendKick,getKick]=room.makeAction('kick');
+  R.sendChat=sendChat; R.sendShare=sendShare; R.sendReact=sendReact; R.sendTyping=sendTyping; R.sendKick=sendKick; R.sendMeta=sendMeta;
+  R.typTimer=setInterval(showTyping,1000); keepAwake();
   $('#msgs').innerHTML=''; updateRoomUI(); sys('You joined the room.');
   const nm=id=>R.peers.get(id)?.name||'Guest';
 
   room.onPeerJoin(id=>{
     R.peers.set(id,{name:'Guest'}); sendHello({name:me.name},id);
-    if(R.own) sendMeta({name:R.name,pub:R.pub},id);
+    if(R.own) sendMeta({name:R.name,pub:R.pub,locked:!!R.locked},id);
     if(R.stream){room.addStream(R.stream,id);sendShare(true,id);setTimeout(()=>tune(R),1200)}
     updateRoomUI();
   });
   room.onPeerLeave(id=>{sys(nm(id)+' left.');R.peers.delete(id);updateRoomUI()});
-  getHello((d,id)=>{const had=R.peers.get(id)?.name!=='Guest'&&R.peers.get(id); R.peers.set(id,{name:String(d.name).slice(0,20)}); if(!had) sys(d.name+' joined.'); updateRoomUI()});
-  getMeta(d=>{if(!R.own){R.name=String(d.name).slice(0,30);R.pub=!!d.pub;updateRoomUI()}});
-  getChat((d,id)=>addMsg(nm(id),String(d.t).slice(0,400),false));
-  getShare((on,id)=>{ if(!on&&!R.stream) showVideo(null,nm(id)+' stopped sharing.') });
+  getHello((d,id)=>{const had=R.peers.get(id)?.name!=='Guest'&&R.peers.get(id); R.peers.set(id,{...R.peers.get(id),name:String(d.name).slice(0,20)}); if(!had) sys(d.name+' joined.'); updateRoomUI()});
+  getMeta((d,id)=>{
+    if(R.own||(R.hostId&&R.hostId!==id)) return;
+    R.hostId=id; const first=!R.metaSeen; R.metaSeen=true;
+    if(d.locked&&first){toast('This room is locked');location.hash='#/';return}
+    R.name=String(d.name).slice(0,30);R.pub=!!d.pub;R.locked=!!d.locked;updateRoomUI();
+  });
+  getReact((d)=>{if(EMO.includes(d.e))floatEmoji(d.e)});
+  getTyping((d,id)=>{const p=R.peers.get(id);if(p)p.typ=Date.now();showTyping()});
+  getKick((d,id)=>{if(id!==R.hostId)return;toast('You were removed from the room');location.hash='#/'});
+  getChat((d,id)=>{const p=R.peers.get(id);if(p)p.typ=0;showTyping();addMsg(nm(id),String(d.t).slice(0,400),false);notify()});
+  getShare((on,id)=>{ const p=R.peers.get(id);if(p)p.sharing=!!on;updateRoomUI(); if(!on&&!R.stream) showVideo(null,nm(id)+' stopped sharing.') });
   room.onPeerStream((s,id)=>{showVideo(s,nm(id)+' is sharing');toast(nm(id)+' started sharing')});
   setTimeout(()=>sendRooms&&sendRooms(mine()),500);
 }
 function leaveRoom(){
   if(!current) return;
-  stopShare(true); current.room.leave(); current=null; sendRooms&&sendRooms([]);
+  stopShare(true); clearInterval(current.typTimer); try{wl&&wl.release()}catch(e){} wl=null; current.room.leave(); current=null; sendRooms&&sendRooms([]);
   showVideo(null);
 }
 function updateRoomUI(){
   const R=current; if(!R) return;
   $('#rTitle').textContent=R.name;
   $('#rSub').textContent=`Code ${R.code} · ${R.pub?'Public':'Private'}`;
-  $('#count').textContent=(R.peers.size+1)+' here';
+  $('#count').textContent=(R.peers.size+1)+' here ▾';
+  $('#lockBtn').classList.toggle('hide',!R.own); $('#lockBtn').textContent=R.locked?'Unlock room':'Lock room';
+  renderMembers();
 }
 function sys(t){const d=document.createElement('div');d.className='m sys';d.textContent=t;$('#msgs').append(d);scroll()}
 function addMsg(name,text,mineMsg){
@@ -339,7 +410,9 @@ function addMsg(name,text,mineMsg){
 const scroll=()=>{const m=$('#msgs');m.scrollTop=m.scrollHeight};
 function sendMsg(){const i=$('#msgIn'),t=i.value.trim(); if(!t||!current) return; current.sendChat({t}); addMsg(me.name,t,true); i.value=''}
 $('#sendBtn').onclick=sendMsg; $('#msgIn').onkeydown=e=>{if(e.key==='Enter')sendMsg()};
-$('#invite').onclick=async()=>{const u=location.origin+location.pathname+'#/r/'+current.code; try{await navigator.clipboard.writeText(u);toast('Invite link copied')}catch{prompt('Copy this link',u)}};
+$('#invite').onclick=async()=>{const u=location.origin+location.pathname+'#/r/'+current.code;
+  if(navigator.share){try{await navigator.share({title:'Join my Kotan room',text:'Join my room on Kotan',url:u});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(u);toast('Invite link copied')}catch(e){prompt('Copy this link',u)}};
 $('#leave').onclick=()=>location.hash='#/';
 
 /* ---------- screen share ---------- */
@@ -352,17 +425,17 @@ async function startShare(){
   const R=current; if(R.stream) return stopShare();
   const [w,h,f]=$('#qual').value.split('x').map(Number);
   try{
-    const s=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:w},height:{ideal:h},frameRate:{ideal:f}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const s=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:w},height:{ideal:h},frameRate:{ideal:f}},audio:true});
     R.stream=s; const vt=s.getVideoTracks()[0]; try{vt.contentHint='motion'}catch{}
-    R.room.addStream(s); R.sendShare(true);
+    R.room.addStream(s); R.sendShare(true); updateRoomUI();
     showVideo(s); $('#vid').muted=true; $('#shareBtn').textContent='Stop sharing'; $('#shareBig').classList.add('hide');
-    vt.onended=()=>stopShare(); setTimeout(()=>tune(R),1200); R.tuneT=setInterval(()=>tune(R),8000);
+    vt.onended=()=>stopShare(); setTimeout(()=>tune(R),1200);
   }catch(e){ if(e.name!=='NotAllowedError') toast('Could not start sharing') }
 }
 function stopShare(silent){
   const R=current; if(!R||!R.stream) return;
   try{R.room.removeStream(R.stream)}catch{}
-  clearInterval(R.tuneT); R.stream.getTracks().forEach(t=>t.stop()); R.stream=null;
+  R.stream.getTracks().forEach(t=>t.stop()); R.stream=null; updateRoomUI();
   if(!silent){R.sendShare(false);showVideo(null)}
   $('#shareBtn').textContent='Share screen'; $('#shareBig').classList.remove('hide'); $('#vid').muted=false;
 }
@@ -373,8 +446,8 @@ function tune(R){
     Object.values(bps).forEach(pc=>pc.getSenders?.().forEach(s=>{
       if(s.track?.kind!=='video') return;
       const p=s.getParameters(); p.encodings=p.encodings?.length?p.encodings:[{}];
-      const q=$('#qual').value; p.encodings[0].maxBitrate=q.startsWith('1280')?2.5e6:q.endsWith('x60')?6e6:4e6; p.encodings[0].maxFramerate=Number(q.split('x')[2]);
-      p.degradationPreference='maintain-framerate';
+      p.encodings[0].maxBitrate=($('#qual').value.endsWith('x60')?8:5)*1e6;
+      p.degradationPreference='maintain-resolution';
       s.setParameters(p).catch(()=>{});
     }));
   }catch{}
@@ -396,17 +469,13 @@ addEventListener('beforeunload',()=>current&&current.room.leave());
 if(joinRoom) startLobby();
 route();
 </script>
-
 <script>
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function () {
-    navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
-      .catch(function (error) {
-        console.error("Kotan service worker registration failed:", error);
-      });
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .catch(error => console.error("Service Worker registration failed:", error));
   });
 }
 </script>
-
 </body>
 </html>
