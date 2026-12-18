@@ -1,7 +1,8 @@
+
 {
   "id": "./",
-  "name": "Cinehall \u2014 Watch Together",
-  "short_name": "Cinehall",
+  "name": "Kotan",
+  "short_name": "Kotan",
   "description": "Watch together and chat in private or public rooms.",
   "start_url": "./",
   "scope": "./",
