@@ -118,6 +118,7 @@ body.inroom header{display:none}
 .chip button{background:none;border:0;cursor:pointer;color:var(--mute);padding:0 0 0 2px;font-size:12px}
 .typing{height:18px;font-size:12px;color:var(--mute);flex:none;margin-top:6px}
 body.kb .members,body.kb #tray{display:none!important}
+.idle .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 @media (max-width:860px){.wrap{grid-template-columns:1fr}#home{padding:6px 14px 30px}header{padding:0 14px}.panel{padding:20px}}
 /* stacked: video on top, chat below (phones & tablets in portrait) */
 @media (max-width:700px),(min-width:701px) and (max-width:900px) and (min-height:501px){
@@ -187,6 +188,7 @@ body.kb .members,body.kb #tray{display:none!important}
       <option value="1280x720x30">720p · 30 fps</option>
     </select>
     <button class="btn gold" id="shareBtn">Share screen</button>
+      <button class="btn" id="fileBtn">Play a video file</button>
     <button class="btn" id="invite">Copy invite link</button>
     <button class="btn" id="themeBtn2"><span class="to-dark">☾ Dark theme</span><span class="to-light">☀ Light theme</span></button>
     <button class="btn hide" id="lockBtn">Lock room</button>
@@ -197,10 +199,11 @@ body.kb .members,body.kb #tray{display:none!important}
       <div class="idle" id="idle">
         <h3>Nobody is sharing yet</h3>
         <p>Pick a tab, window or your whole screen to start.</p>
-        <button class="btn gold" id="shareBig">Share screen</button>
+        <div class="row"><button class="btn gold" id="shareBig">Share screen</button><button class="btn" id="fileBig">Play a video file</button></div>
       </div>
       <video id="vid" class="hide" autoplay playsinline controls></video>
       <div id="fx"></div>
+      <input type="file" id="fileIn" accept="video/*" class="hide">
     </div>
   </div>
   <aside class="glass side">
@@ -431,7 +434,7 @@ async function startShare(){
     const s=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:w},height:{ideal:h},frameRate:{ideal:f}},audio:true});
     R.stream=s; const vt=s.getVideoTracks()[0]; try{vt.contentHint='motion'}catch{}
     R.room.addStream(s); R.sendShare(true); updateRoomUI();
-    showVideo(s); $('#vid').muted=true; $('#shareBtn').textContent='Stop sharing'; $('#shareBig').classList.add('hide');
+    showVideo(s); $('#vid').muted=true; $('#shareBtn').textContent='Stop sharing'; $('#shareBig').classList.add('hide'); $('#fileBig').classList.add('hide');
     vt.onended=()=>stopShare(); setTimeout(()=>tune(R),1200);
   }catch(e){ if(e.name!=='NotAllowedError') toast('Could not start sharing') }
 }
@@ -439,8 +442,9 @@ function stopShare(silent){
   const R=current; if(!R||!R.stream) return;
   try{R.room.removeStream(R.stream)}catch{}
   R.stream.getTracks().forEach(t=>t.stop()); R.stream=null; updateRoomUI();
+  if(R.fileURL){const v=$('#vid');v.onended=null;v.pause();URL.revokeObjectURL(R.fileURL);R.fileURL=null;v.removeAttribute('src');v.load()}
   if(!silent){R.sendShare(false);showVideo(null)}
-  $('#shareBtn').textContent='Share screen'; $('#shareBig').classList.remove('hide'); $('#vid').muted=false;
+  $('#shareBtn').textContent='Share screen'; $('#shareBig').classList.remove('hide'); $('#fileBig').classList.remove('hide'); $('#vid').muted=false;
 }
 // Preserve source resolution and restore the previous high-quality bitrate targets.
 function tune(R){
@@ -456,6 +460,30 @@ function tune(R){
     }));
   }catch{}
 }
+/* play a local video file for the whole room */
+async function startFile(file){
+  const R=current; if(!R) return;
+  if(R.stream) stopShare();
+  const v=$('#vid'), url=URL.createObjectURL(file);
+  v.srcObject=null; v.src=url; v.muted=false; v.loop=false;
+  const ok=await new Promise(res=>{v.onloadedmetadata=()=>res(true);v.onerror=()=>res(false)});
+  v.onloadedmetadata=null; v.onerror=null;
+  const fail=m=>{URL.revokeObjectURL(url);v.removeAttribute('src');v.load();toast(m)};
+  if(!ok) return fail("This browser can't play that file. MP4 (H.264) works best.");
+  v.classList.remove('hide'); $('#idle').classList.add('hide'); $('#screen').classList.add('live');
+  try{await v.play()}catch(e){}
+  const cap=v.captureStream?v.captureStream():(v.mozCaptureStream?v.mozCaptureStream():null);
+  if(!cap||!cap.getVideoTracks().length){showVideo(null);return fail('Sharing files needs Chrome or Edge on a computer.')}
+  try{cap.getVideoTracks()[0].contentHint='motion'}catch(e){}
+  R.stream=cap; R.fileURL=url;
+  R.room.addStream(cap); R.sendShare(true); updateRoomUI();
+  $('#shareBtn').textContent='Stop sharing'; $('#shareBig').classList.add('hide'); $('#fileBig').classList.add('hide');
+  v.onended=()=>{if(current&&current.fileURL)stopShare()};
+  setTimeout(()=>tune(R),1200);
+}
+$('#fileBtn').onclick=()=>{pop.classList.remove('open');$('#fileIn').click()};
+$('#fileBig').onclick=()=>$('#fileIn').click();
+$('#fileIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)startFile(f)};
 $('#shareBtn').onclick=startShare; $('#shareBig').onclick=startShare;
 
 /* ---------- router ---------- */
