@@ -227,9 +227,7 @@ body.kb .members,body.kb #tray{display:none!important}
 
 <script type="module">
 const APP='cinehall-3f9a1c', $=s=>document.querySelector(s);
-// Optional TURN relay for strict networks. Example: {urls:'turn:your.server:443',username:'user',credential:'pass'}
-const TURN=[];
-const cfg={appId:APP,relayUrls:['wss://relay.damus.io','wss://nos.lol','wss://relay.primal.net','wss://offchain.pub','wss://relay.snort.social'],relayRedundancy:4,rtcConfig:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},...TURN]}};
+const cfg={appId:APP,relayUrls:['wss://relay.damus.io','wss://nos.lol','wss://relay.primal.net','wss://offchain.pub','wss://relay.snort.social'],relayRedundancy:4,rtcConfig:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}};
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let me=store.get('ch_me');
 const hue=n=>[...n].reduce((a,c)=>a+c.charCodeAt(0),0)*47%360;
@@ -263,7 +261,7 @@ $('#count').onclick=()=>$('#members').classList.toggle('open');
 $('#qual').onchange=e=>store.set('ch_q',e.target.value);
 
 /* reactions */
-const EMO=['🔥','😂','😮','❤️','😘','😢','🫂'];
+const EMO=['🔥','😂','😮','❤️','👏','😢'];
 $('#tray').innerHTML=EMO.map(e=>`<button data-e="${e}">${e}</button>`).join('');
 $('#reactBtn').onclick=()=>{$('#tray').classList.toggle('open');pop.classList.remove('open')};
 document.addEventListener('click',e=>{if(!e.target.closest('#tray,#reactBtn'))$('#tray').classList.remove('open')});
@@ -419,6 +417,7 @@ $('#leave').onclick=()=>location.hash='#/';
 function showVideo(stream,label){
   const v=$('#vid'); v.srcObject=stream||null; if(!stream)$('#room').style.removeProperty('--ar'); $('#screen').classList.toggle('live',!!stream);
   v.classList.toggle('hide',!stream); $('#idle').classList.toggle('hide',!!stream);
+  if(stream){v.play().catch(()=>{});}
   if(!stream&&label) toast(label);
 }
 async function startShare(){
@@ -439,15 +438,20 @@ function stopShare(silent){
   if(!silent){R.sendShare(false);showVideo(null)}
   $('#shareBtn').textContent='Share screen'; $('#shareBig').classList.remove('hide'); $('#vid').muted=false;
 }
-// raise the sender bitrate so 1080p stays sharp
+// Keep video frames flowing smoothly so audio does not run ahead.
 function tune(R){
   try{
-    const bps=R.room.getPeers?.()||{};
-    Object.values(bps).forEach(pc=>pc.getSenders?.().forEach(s=>{
+    const q=$('#qual').value;
+    const fps=Number(q.split('x')[2])||30;
+    const maxBitrate=q.startsWith('1280')?2.5e6:(fps>=60?5e6:4e6);
+    const peers=R.room.getPeers?.()||{};
+    Object.values(peers).forEach(pc=>pc.getSenders?.().forEach(s=>{
       if(s.track?.kind!=='video') return;
-      const p=s.getParameters(); p.encodings=p.encodings?.length?p.encodings:[{}];
-      p.encodings[0].maxBitrate=($('#qual').value.endsWith('x60')?8:5)*1e6;
-      p.degradationPreference='maintain-resolution';
+      const p=s.getParameters();
+      p.encodings=p.encodings?.length?p.encodings:[{}];
+      p.encodings[0].maxBitrate=maxBitrate;
+      p.encodings[0].maxFramerate=fps;
+      p.degradationPreference='maintain-framerate';
       s.setParameters(p).catch(()=>{});
     }));
   }catch{}
